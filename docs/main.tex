@@ -24,6 +24,17 @@
 
 \maketitle
 
+\begin{abstract}
+Práce zkoumá, zda propagační obrázky hry na Steamu (header a tři screenshoty) zlepšují
+predikci její popularity, měřené logaritmem počtu recenzí, oproti samotným metadatům.
+Na 63\,804 hrách rozdělených časově podle roku vydání porovnává baseline nad metadaty
+s hybridními modely, které kombinují metadata s obrazovým encoderem: vlastní CNN (model A)
+a zmrazený předtrénovaný ConvNeXt-Tiny (model B). Na testovací množině (hry z roku 2023)
+dosáhly modely A a B MAE $1{,}200 \pm 0{,}012$ a $1{,}183 \pm 0{,}007$ oproti $1{,}230 \pm 0{,}005$
+u MLP nad metadaty. Ablace potvrdila, že obrázky nesou informaci, která v metadatech není.
+Největší zlepšení přinesla záměna encoderu za CLIP ViT-B/32 (testovací MAE $1{,}108 \pm 0{,}003$).
+\end{abstract}
+
 \tableofcontents
 \newpage
 

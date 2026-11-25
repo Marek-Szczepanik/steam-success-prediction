@@ -30,7 +30,9 @@ metadaty, na validační o 0,035 (přibližně 5 a 4\,\% v odhadu počtu recenz�
 na testovací množině) odpovídá přibližně jedno- až dvojnásobku směrodatné odchylky mezi seedy.
 Při třech bězích jde o orientační výsledek, ne o prokázaný rozdíl.
 Směrodatná odchylka je výběrová ($n - 1$) přes tři běhy, které se liší inicializací vah
-a pořadím trénovacích dat, a vyjadřuje jen variabilitu mezi seedy. V RMSE je z modelů A a B
+a pořadím trénovacích dat, a vyjadřuje jen variabilitu mezi seedy. Při párovém srovnání se stejným seedem měl model B
+nižší MAE než model A u všech tří seedů na validační množině, na testovací jen u dvou
+(u seedu 420 byl horší o 0,001). V RMSE je z modelů A a B
 na obou množinách lepší model A. Varianta s encoderem CLIP z experimentu~2 si výhodu udržela
 i na testovací množině (MAE o 0,075 nižší než model B) a je nejlepší ve všech metrikách.
 

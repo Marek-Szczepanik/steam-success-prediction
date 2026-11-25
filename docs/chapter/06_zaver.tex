@@ -5,12 +5,15 @@ předtrénovaného encoderu (CLIP). Encodery modelu B ale byly předtrénovány 
 dalších dat s mnohem větším výpočetním rozpočtem, nejde tedy o srovnání se stejným rozpočtem
 jako u modelu A. Hlavní omezení jsou hledání hyperparametrů s jedním seedem a jen pro
 ConvNeXt, limit 15 epoch a výstup modelů v bfloat16, který predikce zaokrouhluje přibližně
-na 0,03. Publikované výsledky nejsou přímo srovnatelné, protože se liší čištění dat, definice
+na 0,03. Seed 123 se účastnil hledání hyperparametrů i finálního srovnání a oba experimenty
+jsou vyhodnoceny na validační množině, na které se vybíraly hyperparametry, nejde tedy
+o nezávislé testy. Publikované výsledky nejsou přímo srovnatelné, protože se liší čištění dat, definice
 cílové proměnné i rozdělení dat.
 % TODO: ověřit, zda existují publikované výsledky na tomto datasetu
 
 \subsection*{Využití generativní AI}
 
 Generativní AI jsem využil jako pomoc při psaní kódu a studiu metod. Výstupy jsem ověřoval
-spuštěním a kontrolou kódu, porovnáním výsledků s logy trénování a s dokumentací použitých
-knihoven.
+spuštěním a kontrolou kódu včetně typové kontroly, sledováním průběhu trénování v TensorBoardu,
+porovnáním validačních metrik přepočítaných z uložených checkpointů s hodnotami z trénování
+a s dokumentací použitých knihoven.
