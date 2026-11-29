@@ -1,12 +1,19 @@
 \section{Data}
 
-\subsection*{Zdroj}
+Projekt vychází z datasetu \emph{Steam Games Dataset}~\cite{fronkon_dataset} staženého z Hugging Face pod licencí CC~BY~4.0, který obsahuje metadata her ze Steamu a odkazy na jejich propagační obrázky. Kvůli reprodukovatelnosti byla použita pevná revize souboru \texttt{games.json} čítající 148\,909 záznamů a 42 sloupců.
 
-Projekt vychází z veřejného souboru \emph{Steam Games Dataset}~\cite{fronkon_dataset} pod licencí CC~BY~4.0, který obsahuje metadata her ze Steamu a odkazy na jejich propagační obrázky. Kvůli reprodukovatelnosti byla použita pevná revize souboru \texttt{games.json} čítající 148\,909 záznamů a 42 sloupců.
+\subsection{Čištění}
 
-\subsection*{Čištění}
+Data byla čištěna v krocích podle tabulky~\ref{tab:cisteni}. Nejprve byla omezena na hry vydané do roku 2023, protože počty recenzí nejnovějších her nejsou v datasetu plně aktualizované. Ukazuje to medián poměru počtu recenzí a doporučení na obrázku~\ref{fig:pomer}, který v letech 2011--2023 pozvolna klesá z 1,43 na 1,06, od roku 2024 však prudce padá až na 0,81.
 
-Hry s nulovým počtem recenzí nelze spolehlivě použít, protože nulu nelze odlišit od chybějících dat: 3\,467 her má v katalogu nula recenzí, přestože má nenulový počet doporučení. Vyřazení záznamů bez recenzí zároveň odfiltrovalo nehodnocené playtesty. Medián poměru počtu recenzí a doporučení v letech 2011--2023 pozvolna klesá z 1,43 na 1,06, od roku 2024 však padá prudce až na 0,81 v roce 2025. Počty recenzí nejnovějších her nejsou v datasetu plně aktualizované, a proto byla data omezena na hry vydané do roku 2023 podle tabulky~\ref{tab:cisteni}.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{pomer.pdf}
+    \caption{Medián poměru počtu recenzí a doporučení podle roku vydání u her, které mají obojí nenulové.}
+    \label{fig:pomer}
+\end{figure}
+
+Následně byly vyřazeny hry s nulovým počtem recenzí, protože nulu nelze odlišit od chybějících dat: 3\,467 her má nula recenzí, přestože má nenulový počet doporučení. Protože obrázky tvoří vstup modelu, zůstaly jen hry s headerem a alespoň třemi screenshoty. Vyřazeny byly také záznamy s výhradně softwarovými žánry, například Utilities. U duplicitních záznamů téže hry od stejného vývojáře zůstal jen ten s nejvíce recenzemi, aby se jedna hra neobjevila ve více množinách.
 
 \begin{table}[h]
     \centering
@@ -26,9 +33,7 @@ Hry s nulovým počtem recenzí nelze spolehlivě použít, protože nulu nelze 
     \label{tab:cisteni}
 \end{table}
 
-U duplicitních záznamů téže hry od stejného vývojáře zůstal zachován záznam s nejvyšším počtem recenzí. Názvy podporovaných jazyků byly regulárním výrazem očištěny od zbytků HTML a BBCode značek.
-
-\subsection*{Cílová proměnná a časové rozdělení}
+\subsection{Cílová proměnná a časové rozdělení}
 
 Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vyjádřena pomocí celkového počtu jejích pozitivních a negativních recenzí $r_i^{+} + r_i^{-}$. Jak ukazuje obrázek~\ref{fig:cil}, původní počty recenzí jsou extrémně pravostranně zešikmené: drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Jako cílová proměnná proto slouží jejich přirozený logaritmus:
 \begin{equation}
@@ -60,7 +65,7 @@ Vyčištěná data byla rozdělena chronologicky podle roku vydání podle tabul
     \label{tab:rozdeleni}
 \end{table}
 
-\subsection*{Vstupy modelu}
+\subsection{Vstupy modelu}
 
 Metadata každé hry byla zakódována do vektoru $\mathbf{m}_i \in \mathbb{R}^{77}$ s těmito vstupy:
 \begin{itemize}
@@ -72,11 +77,11 @@ Metadata každé hry byla zakódována do vektoru $\mathbf{m}_i \in \mathbb{R}^{
 \end{itemize}
 Obrazovým vstupem $\mathbf{I}_i$ je úvodní header a první tři screenshoty každé hry, zmenšené a středově oříznuté na $3 \times 128 \times 128$ pixelů s hodnotami v intervalu $[0, 1]$.
 
-\subsection*{Prevence úniku informací}
+\subsection{Prevence úniku informací}
 
 Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny byly počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií byly ponechány jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Ze stejného důvodu byl vyřazen žánr Early Access. Průměry, směrodatné odchylky i slovníky žánrů a jazyků byly spočítány výhradně na trénovací množině.
 
-\subsection*{Omezení dat}
+\subsection{Omezení dat}
 
 \begin{itemize}
     \item Počet recenzí je jen nepřímou mírou prodejů. Starší hry měly na sběr recenzí delší dobu, a průměrné $y$ proto s rokem vydání klesá ze 7,35 v roce 2013 na 3,39 v roce 2021 a 3,16 v roce 2023.
