@@ -56,7 +56,7 @@ def plot_curves(seeds: list) -> None:
 def plot_errors(seeds: list) -> None:
     """Průměrná chyba (predikce minus skutečnost) a MAE na testovací množině podle skutečné hodnoty y.
 
-    Chyba každé hry se nejdřív zprůměruje přes seedy, potom přes hry v intervalu.
+    Chyba i absolutní chyba se průměrují přes všechna tři semena a hry v daném intervalu.
     """
     predictions = pd.read_csv(RESULTS_DIR / "predictions.csv")
     test = predictions.loc[predictions["split"] == "test"]
@@ -72,8 +72,7 @@ def plot_errors(seeds: list) -> None:
     for model_name in FINAL_RUNS:
         name = MODEL_NAMES[model_name][0]
         color, linestyle, marker = STYLES[model_name]
-        # chyby [hry, seedy]; každá hra má stejný počet seedů, průměr přes všechny prvky
-        # je tedy průměr přes hry z průměrů přes seedy
+        # chyby [hry, seedy]; průměr přes všechny prvky intervalu odpovídá průměru metrik přes seedy
         errors = test[[f"{name} {seed}" for seed in seeds]].to_numpy() - y[:, None]
         bias = [errors[bin_of_game == i].mean() for i in range(n_bins)]
         mae = [np.abs(errors[bin_of_game == i]).mean() for i in range(n_bins)]

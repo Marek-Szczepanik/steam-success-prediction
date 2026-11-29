@@ -1,44 +1,29 @@
 \section{Formulace úlohy}
 
-Cílem projektu je odhadnout popularitu hry na Steamu z informací dostupných už v době jejího
-vydání: z metadat a z obrázků, kterými se hra prezentuje na své stránce (header a tři screenshoty).
-Hlavní otázkou je, zda obrázky nesou informaci o popularitě navíc oproti samotným metadatům.
+Cílem projektu je odhadnout popularitu hry na Steamu z informací dostupných už v době jejího vydání: z tabulkových metadat a ze čtyř obrázků na obchodní stránce tvořených úvodním bannerem a třemi screenshoty. Hlavní výzkumnou otázkou je, zda obrázky nesou o budoucí popularitě informaci navíc oproti samotným metadatům.
 
-Steam nezveřejňuje počty prodaných kopií, proto jsem jako míru popularity zvolil celkový počet
-recenzí. Jeho rozdělení je extrémně zešikmené (většina her má jednotky recenzí, několik her
-miliony), a proto predikuji jeho logaritmus:
+Protože Steam nezveřejňuje počty prodaných kopií, používám jako míru popularity celkový počet uživatelských recenzí. Jeho rozdělení je extrémně zešikmené – většina her získá jednotky recenzí, zatímco nejúspěšnější tituly miliony – a proto predikuji jeho přirozený logaritmus:
 \begin{equation}
     y_i = \log\left(1 + r_i^{+} + r_i^{-}\right),
 \end{equation}
-kde $r_i^{+}$ a $r_i^{-}$ jsou počty pozitivních a negativních recenzí hry $i$. Chyba na této
-škále vyjadřuje relativní rozdíl, takže malá i velká hra mají při trénování srovnatelnou váhu.
+kde $r_i^{+}$ a $r_i^{-}$ jsou počty pozitivních a negativních recenzí hry $i$. Stejná chyba na této škále vyjadřuje stejný relativní poměr počtu recenzí, takže menší i velké hry mají při učení srovnatelnou váhu.
 
-Úloha je regrese. Model s parametry $\theta$ předpovídá
-$\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i) \in \mathbb{R}$, kde $\mathbf{m}_i \in \mathbb{R}^{77}$
-jsou metadata a $\mathbf{I}_i$ čtyři obrázky o rozměru $3 \times 128 \times 128$. Výstupem je
-jedno reálné číslo bez výstupní aktivace. Parametry učím minimalizací průměrné ztráty
-na trénovací množině o $n$ hrách:
+Úlohu formuluji jako regresi nad daty $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^{n}$. Model s parametry $\theta$ předpovídá $\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i) \in \mathbb{R}$, kde $\mathbf{m}_i \in \mathbb{R}^{77}$ jsou metadata a $\mathbf{I}_i$ čtveřice obrázků o rozměru $3 \times 128 \times 128$. Výstupem sítě je přímo jedno reálné číslo bez výstupní aktivace. Parametry $\theta$ hledám minimalizací průměrné ztráty na trénovací množině:
 \begin{equation}
-    \min_\theta \; L(\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell_\delta\left(\hat{y}_i, y_i\right), \qquad
+    \min_\theta \; \widehat{R}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell_\delta\left(\hat{y}_i, y_i\right), \qquad
     \ell_\delta(\hat{y}, y) =
     \begin{cases}
         \frac{1}{2}(\hat{y} - y)^2 & \text{pro } |\hat{y} - y| \le \delta, \\
         \delta \left(|\hat{y} - y| - \frac{1}{2}\delta\right) & \text{jinak,}
     \end{cases}
 \end{equation}
-kde $\ell_\delta$ je Huberova ztráta~\cite{huber1964} s $\delta = 1$. Zvolil jsem ji, protože se
-u malých chyb chová jako kvadratická ztráta, ale velké chyby penalizuje jen lineárně. Hry
-s nečekaně vysokou popularitou, kterou ze vstupů nelze předpovědět, tak neovládnou trénování.
+kde $\ell_\delta$ je Huberova ztráta~\cite{huber1964} s prahem $\delta = 1$. U malých odchylek je hladká a kvadratická, ale velké chyby penalizuje pouze lineárně. Virální hity, jejichž mimořádný úspěch nelze ze vstupů předpovědět, tak při trénování nepřehluší ostatní hry.
 
-Modely vyhodnocuji pomocí MAE a RMSE na logaritmické škále:
+Modely vyhodnocuji pomocí MAE a RMSE na téže logaritmické škále:
 \begin{equation}
-    \mathrm{MAE} = \frac{1}{n} \sum_{i=1}^{n} \left| \hat{y}_i - y_i \right|, \qquad
-    \mathrm{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2}.
+    \mathrm{MAE} = \frac{1}{m} \sum_{i=1}^{m} \left| \hat{y}_i - y_i \right|, \qquad
+    \mathrm{RMSE} = \sqrt{\frac{1}{m} \sum_{i=1}^{m} \left( \hat{y}_i - y_i \right)^2}.
 \end{equation}
-MAE je hlavní metrikou, protože
-se dobře interpretuje: chyba 1 znamená odhad počtu recenzí, který se od skutečnosti liší
-přibližně $e \approx 2{,}7$krát. RMSE silněji penalizuje velké chyby, a ukazuje tak, jak si model
-vede u extrémních případů. Předpokládám, že hry jsou navzájem nezávislé, ale ne že trénovací a testovací
-hry pocházejí ze stejného rozdělení: vstupy i popularita se v čase mění, a proto modely
-vyhodnocuji na hrách vydaných později (kapitola~2). Model i nejlepší epochu vybírám jen podle
-validační množiny.
+Hlavní metrikou je MAE, protože má přímou interpretaci: chyba 1 odpovídá odhadu počtu recenzí, který se od skutečnosti liší přibližně $e \approx 2{,}7$krát. Doplňková RMSE silněji trestá velké chyby a ukazuje chování modelů u extrémních případů.
+
+Předpokládám vzájemnou nezávislost jednotlivých her, nikoli však shodné rozdělení trénovacích a testovacích dat: nabídka her i doba sběru recenzí se v čase mění, a proto modely vyhodnocuji na hrách vydaných později. Výběr hyperparametrů i nejlepší epochy probíhá výhradně na validační množině.

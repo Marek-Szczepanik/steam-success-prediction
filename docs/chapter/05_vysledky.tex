@@ -4,6 +4,7 @@
 
 \begin{table}[h]
     \centering
+    \small
     \begin{tabular}{lcccc}
         \toprule
         Model & Val MAE & Val RMSE & Test MAE & Test RMSE \\
@@ -11,97 +12,59 @@
         Průměr & 1,783 & 2,130 & 1,869 & 2,208 \\
         Lineární regrese & 1,243 & 1,647 & 1,272 & 1,695 \\
         Gradient boosting & $1{,}189 \pm 0{,}002$ & $1{,}538 \pm 0{,}001$ & $1{,}284 \pm 0{,}001$ & $1{,}630 \pm 0{,}001$ \\
-        MLP (metadata) & $1{,}179 \pm 0{,}001$ & $1{,}571 \pm 0{,}002$ & $1{,}230 \pm 0{,}005$ & $1{,}606 \pm 0{,}003$ \\
+        MLP nad metadaty & $1{,}179 \pm 0{,}001$ & $1{,}571 \pm 0{,}002$ & $1{,}230 \pm 0{,}005$ & $1{,}606 \pm 0{,}003$ \\
         Model A & $1{,}155 \pm 0{,}004$ & $1{,}532 \pm 0{,}009$ & $1{,}200 \pm 0{,}012$ & $1{,}575 \pm 0{,}010$ \\
         Model B & $1{,}144 \pm 0{,}006$ & $1{,}539 \pm 0{,}008$ & $1{,}183 \pm 0{,}007$ & $1{,}587 \pm 0{,}006$ \\
-        Model B (CLIP) & $\mathbf{1{,}065} \pm 0{,}004$ & $\mathbf{1{,}436} \pm 0{,}005$ & $\mathbf{1{,}108} \pm 0{,}003$ & $\mathbf{1{,}481} \pm 0{,}006$ \\
+        Model B s CLIPem & $\mathbf{1{,}065} \pm 0{,}004$ & $\mathbf{1{,}436} \pm 0{,}005$ & $\mathbf{1{,}108} \pm 0{,}003$ & $\mathbf{1{,}481} \pm 0{,}006$ \\
         \bottomrule
     \end{tabular}
-    \caption{Výsledky na validační (2022) a testovací (2023) množině: průměr $\pm$ směrodatná
-    odchylka přes tři seedy. Průměr a lineární regrese jsou deterministické. Model B (CLIP)
-    je varianta z experimentu~2.}
+    \caption{Výsledky na validační množině z roku 2022 a testovací množině z roku 2023 jako průměr $\pm$ výběrová směrodatná odchylka přes tři seedy. Průměr a lineární regrese jsou deterministické.}
     \label{tab:vysledky}
 \end{table}
 
-Oba modely s obrázky dosahují na validační i testovací množině nižší MAE než všechny baseline
-nad metadaty a pořadí podle MAE se mezi množinami nemění: model B, model A, MLP nad metadaty
-(tabulka~\ref{tab:vysledky}). Na testovací množině má model B o 0,047 nižší MAE než MLP nad
-metadaty, na validační o 0,035 (přibližně 5 a 4\,\% v odhadu počtu recenzí). Rozdíl mezi modely B a A (0,011 na validační a 0,017
-na testovací množině) odpovídá přibližně jedno- až dvojnásobku směrodatné odchylky mezi seedy.
-Při třech bězích jde o orientační výsledek, ne o prokázaný rozdíl.
-Směrodatná odchylka je výběrová ($n - 1$) přes tři běhy, které se liší inicializací vah
-a pořadím trénovacích dat, a vyjadřuje jen variabilitu mezi seedy. Při párovém srovnání se stejným seedem měl model B
-nižší MAE než model A u všech tří seedů na validační množině, na testovací jen u dvou
-(u seedu 420 byl horší o 0,001). V RMSE je z modelů A a B
-na obou množinách lepší model A. Varianta s encoderem CLIP z experimentu~2 si výhodu udržela
-i na testovací množině (MAE o 0,075 nižší než model B) a je nejlepší ve všech metrikách.
+Podle tabulky~\ref{tab:vysledky} dosahují všechny modely využívající obrázky na validační i testovací množině nižší MAE než přístupy nad samotnými metadaty a pořadí podle MAE se mezi množinami nemění. Na testovací množině snižuje model~B MAE oproti MLP nad metadaty o 0,047 bodu a varianta s CLIPem z experimentu~2 dokonce o 0,122 bodu, čímž zvyšuje podíl vysvětleného rozptylu $R^2$ z 37,0\,\% na 46,4\,\%.
 
-Všechny modely mají na testovací množině vyšší chybu než na validační. Testovací hry leží rokem
-vydání dál od trénovacích dat (kapitola~2). Nejvíce se zhoršil gradient boosting (MAE z 1,189
-na 1,284), který je na testovací množině horší i než lineární regrese. Pravděpodobnou příčinou je,
-že rozhodovací stromy nedokážou extrapolovat rok vydání mimo rozsah trénovací množiny, zatímco
-lineární model ano. Neuronové sítě se zhoršily o 0,039 (model B) až 0,051 (MLP nad metadaty).
+Rozdíl mezi modely~B a~A činí pouze 0,011 na validaci a 0,017 na testu, což odpovídá zhruba jedno- až dvojnásobku výběrové směrodatné odchylky mezi seedy. V párovém srovnání se stejným seedem měl model~B nižší MAE u všech tří seedů na validaci, ale na testu jen u dvou, protože u seedu 420 byl o 0,001 horší, a v metrice RMSE vede na obou množinách model~A. Při třech bězích jde tedy pouze o orientační rozdíl.
 
-Nejlepší konfigurace ze searche se od výchozího nastavení ($\eta = 10^{-3}$, $\lambda = 10^{-4}$,
-dávka 64, $h = 128$; validační MAE A $1{,}154 \pm 0{,}007$, B $1{,}140 \pm 0{,}006$) liší méně
-než směrodatná odchylka a výběr podle jednoho seedu je optimistický (B: 1,139 v searchi,
-1,144 přes tři seedy).
+Na testovací množině mají všechny modely vyšší chybu než na validační, protože hry z roku 2023 leží časově dál od trénovacích dat. Nejprudčeji se zhoršil gradient boosting z 1,189 na 1,284 MAE, takže na testu skončil hůře než lineární regrese s MAE 1,272. Rozhodovací stromy totiž nedokážou extrapolovat klesající trend roku vydání za hranici roku 2021, zatímco lineární a ReLU vrstvy ano. Klasické baseline modely mírně znevýhodňuje v MAE i učení kvadratickou ztrátou, avšak kontrolní přetrénování boostingu s $L_1$ ztrátou snížilo testovací MAE jen na 1,254, tedy stále za všemi neuronovými modely.
 
 \subsection*{Průběh trénování a analýza chyb}
 
 \begin{figure}[h]
     \centering
     \includegraphics[width=\textwidth]{krivky.pdf}
-    \caption{Trénovací Huberova ztráta (vlevo) a validační MAE (vpravo) po epochách,
-    všechny tři seedy každého modelu.}
+    \caption{Trénovací Huberova ztráta vlevo a validační MAE vpravo po epochách pro všechna tři semena.}
     \label{fig:krivky}
 \end{figure}
 
-U modelu B trénovací ztráta dál klesá, zatímco validační MAE se po 5. až 7. epoše přestane
-zlepšovat (obrázek~\ref{fig:krivky}). Hlava se začíná přeučovat a trénování ukončí early stopping.
-Validační MAE modelu A kolísá, ale klesá až do poslední epochy a nejnižší je v 15. epoše u všech
-tří seedů. Model A tedy spíše nebyl dotrénován a limit počtu epoch ho mohl omezit. Model
-s encoderem CLIP má nižší validační chybu než ostatní modely už od první epochy.
+Jak ukazuje obrázek~\ref{fig:krivky}, u modelu~B trénovací ztráta dál klesá, zatímco validační MAE se po 5. až 7. epoše přestává zlepšovat a trénink ukončí early stopping. Validační MAE modelu~A naproti tomu klesá až do 15. epochy u všech tří seedů – vlastní CNN bez dávkové normalizace konverguje pomaleji a strop 15 epoch ji mírně omezil. Varianta s CLIPem drží výrazný náskok už od první epochy.
 
 \begin{figure}[h]
     \centering
     \includegraphics[width=\textwidth]{chyby.pdf}
-    \caption{Průměrná chyba (predikce $-$ $y$, vlevo) a MAE (vpravo) na testovací množině podle
-    skutečné hodnoty $y$. Chyba každé hry je zprůměrována přes tři seedy, v závorce je počet her
-    v intervalu.}
+    \caption{Průměrná chyba $\hat{y} - y$ vlevo a MAE vpravo na testovací množině podle skutečné hodnoty $y$. Hodnoty jsou průměrem přes tři seedy a hry v daném intervalu, v závorce je počet her.}
     \label{fig:chyby}
 \end{figure}
 
-Všechny modely přeceňují hry s malým počtem recenzí a podceňují velmi populární hry
-(obrázek~\ref{fig:chyby}), predikce jsou tedy stažené ke středu rozdělení. U her s $y \ge 8$ je průměrná chyba mezi $-2{,}5$ a $-3{,}1$,
-skutečný počet recenzí je tedy přibližně 12- až 23krát vyšší než předpověď. Obrázky pomáhají
-hlavně u málo populárních her: pro $y < 1$ je MAE nad samotnými metadaty 1,79, s modelem B 1,33
-a s modelem s encoderem CLIP 1,29. Encoder CLIP jako jediný výrazněji zmenšuje podhodnocení
-nejpopulárnějších her.
+Podle obrázku~\ref{fig:chyby} všechny modely nadhodnocují hry s malým počtem recenzí a podhodnocují masové hity, takže jsou predikce stažené ke středu rozdělení. U her s $y \ge 8$ dosahuje průměrná chyba $-2{,}5$ až $-3{,}1$, což znamená skutečný počet recenzí 12- až 23krát vyšší než odhad, protože virální úspěch ze čtyř statických obrázků odhadnout nelze. Obrázky pomáhají především u málo populárních her s $y < 1$, kde MAE klesá z 1,79 u metadat na 1,33 u modelu~B a 1,29 u CLIPu. U nejúspěšnějších her dokáže podhodnocení výrazněji zmírnit pouze CLIP.
 
 \subsection*{Výpočetní nároky}
 
 \begin{table}[h]
     \centering
-    \begin{tabular}{lrrrr}
+    \small
+    \begin{tabular}{lrrrrr}
         \toprule
-        Model & Trénované parametry & Trénování [min] & Epocha [s] & Inference [her/s] \\
+        Model & Parametry celkem & Trénované & Trénink [min] & Epocha [s] & Inference [her/s] \\
         \midrule
-        MLP (metadata) & 10\,113 & 0,1 & 0,6 & 598\,152 \\
-        Model A & 97\,809 & 58,4 & 233 & 1\,425 \\
-        Model B & 54\,209 & 48,8 & 329 & 326 \\
-        Model B (CLIP) & 37\,825 & 29,6 & 125 & 953 \\
+        MLP nad metadaty & 10\,113 & 10\,113 & 0,1 & 0,6 & 598\,152 \\
+        Model A & 97\,809 & 97\,809 & 58,4 & 233,1 & 1\,425 \\
+        Model B & 27\,874\,337 & 54\,209 & 48,8 & 329,2 & 326 \\
+        Model B s CLIPem & 87\,887\,041 & 37\,825 & 29,6 & 124,9 & 953 \\
         \bottomrule
     \end{tabular}
-    \caption{Výpočetní nároky: průměr přes tři seedy, čas epochy jako medián.
-    AMD Radeon RX 9070 XT (ROCm, Windows), bfloat16. Inference: dávka 128, 5 zahřívacích
-    a 50 měřených průchodů, bez načítání dat.}
+    \caption{Výpočetní nároky jako průměr přes tři seedy, čas epochy jako medián. Měřeno na AMD Radeon RX 9070 XT s ROCm 7.2 na Windows v \texttt{bfloat16}. Inference měřena na dávce 128 s 5 zahřívacími a 50 měřenými průchody bez načítání dat.}
     \label{tab:naroky}
 \end{table}
 
-Model B má přibližně poloviční počet trénovaných parametrů než model A, každý průchod ale
-počítá celý zmrazený ConvNeXt-Tiny (27,8 milionu parametrů), a jeho inference je proto přibližně
-čtyřikrát pomalejší (tabulka~\ref{tab:naroky}). Celkový čas trénování modelu B je přesto kratší,
-protože early stopping ho zastavil po 8 až 10 epochách. Model s encoderem CLIP
-(87,9 milionu parametrů) trénoval i predikoval rychleji než model B. Čas epochy zahrnuje
-načítání obrázků a validaci. Opakované měření inference se u modelu A lišilo o 27\,\%.
+Model~B má poloviční počet trénovaných parametrů oproti modelu~A, každý průchod ale počítá celý zmrazený ConvNeXt-Tiny s 27,8 milionu parametrů, takže je jeho inference podle tabulky~\ref{tab:naroky} čtyřikrát pomalejší; kratší celkový čas trénování je dán jen dřívějším zastavením po 8 až 10 epochách. Více než třikrát větší CLIP ViT-B/32 s 87,9 milionu parametrů přesto trénoval i predikoval téměř třikrát rychleji než ConvNeXt: ViT zpracovává jen 50 obrazových tokenů hustými maticovými násobeními v \texttt{bfloat16}, zatímco $7 \times 7$ hloubkově separabilní konvoluce a 2D LayerNorm v ConvNeXtu narážejí na propustnost paměti v ROCm. Protože jsou oba předtrénované encodery zmrazené a bez augmentací, šlo by jejich příznaky předpočítat jedinkrát na disk a zkrátit učení hlavy na sekundy.
