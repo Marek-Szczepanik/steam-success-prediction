@@ -35,7 +35,7 @@ Následně byly vyřazeny hry s nulovým počtem recenzí, protože nulu nelze o
 
 \subsection{Cílová proměnná a časové rozdělení}
 
-Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vyjádřena pomocí celkového počtu jejích pozitivních a negativních recenzí $r_i^{+} + r_i^{-}$. Jak ukazuje obrázek~\ref{fig:cil}, původní počty recenzí jsou extrémně pravostranně zešikmené: drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Jako cílová proměnná proto slouží jejich přirozený logaritmus:
+Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vyjádřena pomocí celkového počtu jejích pozitivních a negativních recenzí $r_i^{+} + r_i^{-}$. Jak ukazuje obrázek~\ref{fig:cil}, původní počty recenzí jsou extrémně pravostranně zešikmené, protože drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Jako cílová proměnná proto slouží jejich přirozený logaritmus:
 \begin{equation}
     y_i = \log\left(1 + r_i^{+} + r_i^{-}\right).
 \end{equation}

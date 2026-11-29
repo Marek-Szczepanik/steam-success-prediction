@@ -1,30 +1,31 @@
 \section{Modely a trénování}
 
-\subsection*{Formální formulace a metriky}
-
-Úloha je formulována jako regrese nad daty $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^{n}$, kde vstup $x_i = (\mathbf{m}_i, \mathbf{I}_i)$ tvoří vektor metadat $\mathbf{m}_i \in \mathbb{R}^{77}$ a čtveřice obrázků $\mathbf{I}_i$ z kapitoly~2. Model s parametry $\theta$ vrací přímo bodový odhad $\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i) \in \mathbb{R}$ bez výstupní aktivace. Parametry $\theta$ se učí minimalizací průměrné ztráty na trénovací množině:
+Modely mají pro každou hru $i$ odhadnout její popularitu $y_i$ zavedenou v podkapitole~2.2. Protože $y_i$ nabývá spojitých hodnot, odhaduje se přímo jeho hodnota a úloha je tedy regresní. Model $f_\theta$ s parametry $\theta$ k tomu využívá vstupy z podkapitoly~2.3, tedy vektor metadat $\mathbf{m}_i$ a čtveřici obrázků $\mathbf{I}_i$, a vrací odhad $\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i)$ bez výstupní aktivační funkce. Hry se přitom považují za vzájemně nezávislé, jejich rozdělení se však v čase mění. Parametry $\theta$ se učí minimalizací průměrné ztráty $\ell$ přes $n$ her trénovací množiny:
 \begin{equation}
-    \min_\theta \; \widehat{R}(\theta) = \frac{1}{n} \sum_{i=1}^{n} \ell_\delta\left(\hat{y}_i, y_i\right), \qquad
+    \min_\theta \; \frac{1}{n} \sum_{i=1}^{n} \ell(\hat{y}_i, y_i).
+\end{equation}
+Běžnou volbou ztráty pro regresi je kvadratická chyba $(\hat{y} - y)^2$. Protože odchylku umocňuje, dominují jí hry s velkými chybami, typicky virální hity, jejichž úspěch nelze ze vstupů předpovědět, a učení by se přizpůsobovalo hlavně jim. Proto byla použita Huberova ztráta~\cite{huber1964}, která je u malých odchylek kvadratická a u velkých pouze lineární:
+\begin{equation}
     \ell_\delta(\hat{y}, y) =
     \begin{cases}
         \frac{1}{2}(\hat{y} - y)^2 & \text{pro } |\hat{y} - y| \le \delta, \\
         \delta \left(|\hat{y} - y| - \frac{1}{2}\delta\right) & \text{jinak,}
     \end{cases}
 \end{equation}
-kde $\ell_\delta$ je Huberova ztráta~\cite{huber1964} s prahem $\delta = 1$. U malých odchylek je hladká a kvadratická, ale velké chyby penalizuje pouze lineárně, takže virální hity, jejichž úspěch nelze ze vstupů předpovědět, při trénování nepřehluší ostatní hry.
+kde práh $\delta = 1$ určuje, od jaké odchylky přechází kvadratická část v lineární.
 
 Modely byly na validační a testovací množině vyhodnoceny pomocí MAE a RMSE na téže logaritmické škále:
 \begin{equation}
     \mathrm{MAE} = \frac{1}{m} \sum_{i=1}^{m} \left| \hat{y}_i - y_i \right|, \qquad
-    \mathrm{RMSE} = \sqrt{\frac{1}{m} \sum_{i=1}^{m} \left( \hat{y}_i - y_i \right)^2}.
+    \mathrm{RMSE} = \sqrt{\frac{1}{m} \sum_{i=1}^{m} \left( \hat{y}_i - y_i \right)^2},
 \end{equation}
-Hlavní metrikou je MAE, protože má přímou interpretaci: chyba 1 odpovídá odhadu počtu recenzí, který se od skutečnosti liší přibližně $e \approx 2{,}7$krát. Doplňková RMSE silněji trestá velké chyby a ukazuje chování modelů u extrémních případů. Formulace předpokládá vzájemnou nezávislost her, nikoli však stacionaritu v čase. Výběr hyperparametrů i nejlepší epochy probíhal výhradně na validační množině.
+kde $m$ je počet her ve vyhodnocované množině. Hlavní metrikou je MAE, protože chyba 1 odpovídá odhadu počtu recenzí, který se od skutečnosti liší přibližně $e \approx 2{,}7$krát, a lze ji tak přímo interpretovat. Doplňková RMSE silněji trestá velké chyby a ukazuje chování modelů u extrémních případů.
 
-\subsection*{Baseline}
+\subsection{Baseline}
 
-Jako reference pracující pouze s metadaty slouží čtyři modely. Nejjednodušší baseline předpovídá pro každou hru průměr $\bar{y}_{\text{train}} = 4{,}05$ z trénovací množiny. Jako klasické modely strojového učení byly použity lineární regrese a gradient boosting implementovaný třídou \texttt{HistGradientBoostingRegressor} s výchozí kvadratickou ztrátou v knihovně scikit-learn~\cite{pedregosa2011sklearn}. Čtvrtou referencí je vícevrstvý perceptron nad metadaty s jednou skrytou vrstvou o 128 neuronech, aktivací ReLU a 10\,113 parametry, trénovaný stejným postupem jako multimodální sítě. Ten přímo odpovídá na otázku, zda přidání obrázků zlepšuje neuronový model.
+Jako reference pracující pouze s metadaty slouží čtyři modely. Nejjednodušší baseline předpovídá pro každou hru průměr $\bar{y}_{\text{train}} = 4{,}05$ z trénovací množiny. Jako klasické modely strojového učení byly použity lineární regrese a gradient boosting implementovaný třídou \texttt{Hist\-Gradient\-Boosting\-Regressor} s výchozí kvadratickou ztrátou v knihovně scikit-learn~\cite{pedregosa2011sklearn}. Čtvrtou referencí je vícevrstvý perceptron nad metadaty s jednou skrytou vrstvou o 128 neuronech, aktivací ReLU a 10\,113 parametry. Ten přímo odpovídá na otázku, zda přidání obrázků zlepšuje neuronový model.
 
-\subsection*{Hybridní architektura}
+\subsection{Hybridní architektura}
 
 Modely A i B sdílejí stejnou hybridní architekturu znázorněnou na obrázku~\ref{fig:architektura} a liší se pouze obrazovým encoderem $e_\psi$. Encoder převede každý ze čtyř obrázků hry na příznakový vektor délky $d$. Čtyři vektory se zprůměrují, spojí s vektorem metadat $\mathbf{m}_i$ a předají MLP hlavě $g_\phi$:
 \begin{equation}
@@ -63,13 +64,13 @@ Jeden sdílený encoder zpracovává všechny čtyři snímky, takže počet jeh
     \label{fig:architektura}
 \end{figure}
 
-\subsection*{Model A: vlastní CNN}
+\subsection{Model A: vlastní CNN}
 
-Encoder modelu~A je konvoluční síť trénovaná od náhodné inicializace. Tvoří ji tři bloky, z nichž každý obsahuje dvě konvoluce $3 \times 3$ s aktivací ReLU a max pooling $2 \times 2$ zmenšující prostorové rozlišení na polovinu. Počet kanálů v blocích roste na 16, 32 a 64 a rozlišení klesá ze $128 \times 128$ na $16 \times 16$: úvodní vrstvy zachycují hrany, barvy a kontrast, hlubší vrstvy z nich skládají textury a prvky rozhraní.
+Encoder modelu~A je konvoluční síť trénovaná od náhodné inicializace. Tvoří ji tři bloky, z nichž každý obsahuje dvě konvoluce $3 \times 3$ s aktivací ReLU a max pooling $2 \times 2$ zmenšující prostorové rozlišení na polovinu. Počet kanálů v blocích roste na 16, 32 a 64 a rozlišení klesá ze $128 \times 128$ na $16 \times 16$: úvodní vrstvy typicky zachycují hrany, barvy a kontrast, hlubší vrstvy z nich skládají textury a prvky rozhraní.
 
-Následuje global average pooling, který každou ze 64 map příznaků shrne jediným číslem, takže zachycuje, \emph{zda} se daný vzor v obrázku vyskytuje, nikoli \emph{kde}. V původním návrhu sítě bylo místo něj použito zploštění map do plně propojené vrstvy se 4,2 milionu parametrů, se kterým se síť rychle přeučovala. Za průměrováním následují dvě plně propojené vrstvy $64 \to 128 \to 64$ s aktivací ReLU, takže $d = 64$.
+Následuje global average pooling, který každou ze 64 map příznaků shrne jediným číslem, takže zachycuje, \emph{zda} se daný vzor v obrázku vyskytuje, nikoli \emph{kde}. V původním návrhu sítě bylo místo něj použito zploštění map do plně propojené vrstvy se 4,2 milionu parametrů, global average pooling tak počet parametrů encoderu výrazně snížil. Za průměrováním následují dvě plně propojené vrstvy $64 \to 128 \to 64$ s aktivací ReLU, takže $d = 64$.
 
-\subsection*{Model B: předtrénovaný encoder}
+\subsection{Model B: předtrénovaný encoder}
 
 Model~B využívá jako encoder síť ConvNeXt-Tiny~\cite{liu2022convnext} předtrénovanou na datasetu ImageNet~\cite{deng2009imagenet} z knihovny \texttt{torchvision}. Po odstranění klasifikační vrstvy vrací příznakový vektor délky $d = 768$. Váhy encoderu zůstaly zmrazené a trénovala se pouze hlava $g_\phi$, jak shrnuje tabulka~\ref{tab:parametry}. Obrázky byly normalizovány statistikami ImageNetu a encoder zůstal i při trénování v režimu inference, aby byl vypnutý stochastic depth náhodně vynechávající bloky sítě. Zatímco předtrénování probíhalo na rozlišení $224 \times 224$, zde síť dostává výřezy $128 \times 128$, takže v posledním bloku působí $7 \times 7$ konvoluce nad menší mřížkou $4 \times 4$.
 
@@ -85,16 +86,16 @@ Model~B využívá jako encoder síť ConvNeXt-Tiny~\cite{liu2022convnext} před
         Model B & 768 & 27\,820\,128 & 54\,209 & 54\,209 \\
         \bottomrule
     \end{tabular}
-    \caption{Počty parametrů základních modelů při šířce hlavy $h = 64$.}
+    \caption{Počty parametrů modelů při šířce hlavy $h = 128$ u MLP a $h = 64$ u modelů A a B.}
     \label{tab:parametry}
 \end{table}
 
-\subsection*{Trénování}
+\subsection{Trénování}
 
 Všechny neuronové sítě byly implementovány v PyTorch~\cite{paszke2019pytorch} a trénovány minimalizací Huberovy ztráty optimizerem AdamW~\cite{loshchilov2019adamw}:
 \begin{equation}
     \theta_t = \theta_{t-1} - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right),
 \end{equation}
-kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Baseline MLP nad metadaty používal $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256; hyperparametry modelů~A a~B byly určeny random searchem.
+kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Baseline MLP nad metadaty používal $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256; hyperparametry modelů~A a~B byly určeny random searchem popsaným v kapitole~4.
 
-Po každé epoše se vyhodnotila validační MAE a uložil se doposud nejlepší model. Trénování běželo nejvýše 15 epoch a pokud se validační MAE nezlepšila 3 epochy po sobě, ukončil ho early stopping. Dopředný průchod probíhal ve smíšené přesnosti \texttt{bfloat16}, ztráta se počítala ve \texttt{float32}; díky shodnému rozsahu exponentu obou formátů nebylo nutné škálovat gradienty. Každý finální model byl natrénován se třemi náhodnými seedy 123, 420 a 666, které řídily inicializaci vah i pořadí trénovacích dat.
+Po každé epoše se vyhodnotila validační MAE a uložil se doposud nejlepší model. Trénování běželo nejvýše 15 epoch a pokud se validační MAE nezlepšila 3 epochy po sobě, ukončil ho early stopping. Výběr hyperparametrů i nejlepší epochy probíhal výhradně na validační množině. Dopředný průchod probíhal ve smíšené přesnosti \texttt{bfloat16}, ztráta se počítala ve \texttt{float32}; díky shodnému rozsahu exponentu obou formátů nebylo nutné škálovat gradienty. Každý finální model byl natrénován se třemi náhodnými seedy 123, 420 a 666, které řídily inicializaci vah i pořadí trénovacích dat.
