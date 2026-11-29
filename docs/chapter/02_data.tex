@@ -2,11 +2,11 @@
 
 \subsection*{Zdroj}
 
-Projekt vychází z veřejného souboru \emph{Steam Games Dataset}~\cite{fronkon_dataset} pod licencí CC~BY~4.0, který obsahuje metadata her ze Steamu a odkazy na jejich propagační obrázky. Kvůli reprodukovatelnosti pracuji s pevnou revizí souboru \texttt{games.json} čítající 148\,909 záznamů a 42 sloupců.
+Projekt vychází z veřejného souboru \emph{Steam Games Dataset}~\cite{fronkon_dataset} pod licencí CC~BY~4.0, který obsahuje metadata her ze Steamu a odkazy na jejich propagační obrázky. Kvůli reprodukovatelnosti byla použita pevná revize souboru \texttt{games.json} čítající 148\,909 záznamů a 42 sloupců.
 
 \subsection*{Čištění}
 
-Hry s nulovým počtem recenzí nelze spolehlivě použít, protože nulu nelze odlišit od chybějících dat: 3\,467 her má v katalogu nula recenzí, přestože má nenulový počet doporučení. Vyřazení záznamů bez recenzí zároveň odfiltruje nehodnocené playtesty. Medián poměru počtu recenzí a doporučení v letech 2011--2023 pozvolna klesá z 1,43 na 1,06, od roku 2024 však padá prudce až na 0,81 v roce 2025. Počty recenzí nejnovějších her nejsou v datasetu plně aktualizované, a proto data omezuji na hry vydané do roku 2023 podle tabulky~\ref{tab:cisteni}.
+Hry s nulovým počtem recenzí nelze spolehlivě použít, protože nulu nelze odlišit od chybějících dat: 3\,467 her má v katalogu nula recenzí, přestože má nenulový počet doporučení. Vyřazení záznamů bez recenzí zároveň odfiltrovalo nehodnocené playtesty. Medián poměru počtu recenzí a doporučení v letech 2011--2023 pozvolna klesá z 1,43 na 1,06, od roku 2024 však padá prudce až na 0,81 v roce 2025. Počty recenzí nejnovějších her nejsou v datasetu plně aktualizované, a proto byla data omezena na hry vydané do roku 2023 podle tabulky~\ref{tab:cisteni}.
 
 \begin{table}[h]
     \centering
@@ -26,11 +26,24 @@ Hry s nulovým počtem recenzí nelze spolehlivě použít, protože nulu nelze 
     \label{tab:cisteni}
 \end{table}
 
-U duplicitních záznamů téže hry od stejného vývojáře ponechávám záznam s nejvyšším počtem recenzí. Názvy podporovaných jazyků očisťuji regulárním výrazem od zbytků HTML a BBCode značek.
+U duplicitních záznamů téže hry od stejného vývojáře zůstal zachován záznam s nejvyšším počtem recenzí. Názvy podporovaných jazyků byly regulárním výrazem očištěny od zbytků HTML a BBCode značek.
 
-\subsection*{Rozdělení dat}
+\subsection*{Cílová proměnná a časové rozdělení}
 
-Data rozděluji chronologicky podle roku vydání podle tabulky~\ref{tab:rozdeleni}, takže modely hodnotím na hrách vydaných později než trénovací vzorky – přesně tak, jak by se používaly v praxi. Jednotkou dělení je unikátní hra. Náhodnou křížovou validaci nepoužívám: dat je dostatek pro samostatnou validační i testovací množinu a náhodné foldy by porušily časovou posloupnost.
+Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vyjádřena pomocí celkového počtu jejích pozitivních a negativních recenzí $r_i^{+} + r_i^{-}$. Jak ukazuje obrázek~\ref{fig:cil}, původní počty recenzí jsou extrémně pravostranně zešikmené: drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Jako cílová proměnná proto slouží jejich přirozený logaritmus:
+\begin{equation}
+    y_i = \log\left(1 + r_i^{+} + r_i^{-}\right).
+\end{equation}
+Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení vhodné pro regresi a stejná odchylka na této škále odpovídá stejnému relativnímu poměru počtu recenzí, takže menší i velké hry mají při učení srovnatelnou váhu.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cil.pdf}
+    \caption{Rozdělení počtu recenzí na trénovací množině před transformací vlevo a po logaritmické transformaci $y = \log(1 + r^+ + r^-)$ vpravo.}
+    \label{fig:cil}
+\end{figure}
+
+Vyčištěná data byla rozdělena chronologicky podle roku vydání podle tabulky~\ref{tab:rozdeleni}, takže se modely vyhodnocují na hrách vydaných později než trénovací vzorky, stejně jako při praktickém použití. Jednotkou dělení je unikátní hra. Náhodná křížová validace nebyla použita: dat je dostatek pro samostatnou validační i testovací množinu a náhodné foldy by porušily časovou posloupnost.
 
 \begin{table}[h]
     \centering
@@ -47,18 +60,9 @@ Data rozděluji chronologicky podle roku vydání podle tabulky~\ref{tab:rozdele
     \label{tab:rozdeleni}
 \end{table}
 
-Obrázek~\ref{fig:cil} ukazuje rozdělení počtu recenzí v trénovací množině před a po logaritmické transformaci. Původní počty jsou extrémně zešikmené – drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení vhodné pro regresi.
-
-\begin{figure}[h]
-    \centering
-    \includegraphics[width=\textwidth]{cil.pdf}
-    \caption{Rozdělení počtu recenzí na trénovací množině před transformací vlevo a po logaritmické transformaci $y = \log(1 + r^+ + r^-)$ vpravo.}
-    \label{fig:cil}
-\end{figure}
-
 \subsection*{Vstupy modelu}
 
-Metadata každé hry kóduji do 77 číselných vstupů:
+Metadata každé hry byla zakódována do vektoru $\mathbf{m}_i \in \mathbb{R}^{77}$ s těmito vstupy:
 \begin{itemize}
     \item standardizovaný rok vydání, $\log(1 + \text{cena})$ a $\log(1 + \text{počet jazyků})$,
     \item binární příznaky: hra zdarma a podpora platforem Windows, macOS a Linux,
@@ -66,11 +70,11 @@ Metadata každé hry kóduji do 77 číselných vstupů:
     \item multi-hot kódování 19 kategorií popisujících design hry, například Single-player, Co-op nebo podpora VR,
     \item multi-hot kódování 29 jazyků podporovaných alespoň 1\,\% trénovacích her.
 \end{itemize}
-Obrazovým vstupem je úvodní header a první tři screenshoty každé hry, zmenšené a středově oříznuté na $128 \times 128$ pixelů s hodnotami v intervalu $[0, 1]$.
+Obrazovým vstupem $\mathbf{I}_i$ je úvodní header a první tři screenshoty každé hry, zmenšené a středově oříznuté na $3 \times 128 \times 128$ pixelů s hodnotami v intervalu $[0, 1]$.
 
 \subsection*{Prevence úniku informací}
 
-Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny jsou počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií používám jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Ze stejného důvodu vynechávám žánr Early Access. Průměry, směrodatné odchylky i slovníky žánrů a jazyků počítám pouze na trénovací množině.
+Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny byly počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií byly ponechány jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Ze stejného důvodu byl vyřazen žánr Early Access. Průměry, směrodatné odchylky i slovníky žánrů a jazyků byly spočítány výhradně na trénovací množině.
 
 \subsection*{Omezení dat}
 
