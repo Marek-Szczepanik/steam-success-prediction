@@ -99,13 +99,15 @@ Obrazovým vstupem $\mathbf{I}_i$ jsou čtyři obrázky každé hry: úvodní he
 
 \subsection{Prevence úniku informací}
 
-Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny byly počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií byly ponechány jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Ze stejného důvodu byl vyřazen žánr Early Access. Průměry, směrodatné odchylky i slovníky žánrů a jazyků byly spočítány výhradně na trénovací množině.
+Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny byly počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií byly ponechány jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Vyřazen byl i žánr Early Access, který odráží stav hry v době stažení dat, nikoli v den vydání. Průměry, směrodatné odchylky i slovníky žánrů a jazyků byly spočítány výhradně na trénovací množině.
 
 \subsection{Omezení dat}
 
 \begin{itemize}
-    \item Počet recenzí je jen nepřímou mírou prodejů. Starší hry měly na sběr recenzí delší dobu, a průměrné $y$ proto s rokem vydání klesá ze 7,35 v roce 2013 na 3,39 v roce 2021 a 3,16 v roce 2023.
+    \item Počet recenzí je jen nepřímou mírou prodejů.
+    \item Starší hry měly na sběr recenzí delší dobu, a průměrné $y$ proto s rokem vydání klesá ze 7,35 v roce 2013 na 3,39 v roce 2021 a 3,16 v roce 2023.
     \item Predikce je podmíněna získáním alespoň jedné recenze a nevztahuje se na hry s nulovým ohlasem.
     \item Standardizovaný rok vydání validačních a testovacích her leží 1,51 a 1,90 směrodatné odchylky nad trénovacím průměrem, takže modely musejí v čase extrapolovat.
-    \item Středový ořez širokoúhlých obrázků na čtverec ořízne zhruba polovinu šířky záběru a snímky odrážejí stav stránky v době stažení datasetu, ne nutně v den vydání.
+    \item Středový ořez širokoúhlých obrázků na čtverec ořízne zhruba polovinu šířky záběru, jak ukazuje obrázek~\ref{fig:obrazky}.
+    \item Obrázky i metadata odrážejí stav stránky v době stažení datasetu, ne nutně v den vydání. Například hra na obrázku~\ref{fig:obrazky} je v datasetu vedena s datem vydání v roce 2012, kdy vyšla jako Counter-Strike: Global Offensive, její název i obrázky však již odpovídají nástupci Counter-Strike~2 z roku 2023.
 \end{itemize}
