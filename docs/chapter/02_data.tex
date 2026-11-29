@@ -67,15 +67,35 @@ Vyčištěná data byla rozdělena chronologicky podle roku vydání, jak shrnuj
 
 \subsection{Vstupy modelu}
 
-Metadata každé hry byla zakódována do vektoru $\mathbf{m}_i \in \mathbb{R}^{77}$ s těmito vstupy:
-\begin{itemize}
-    \item standardizované hodnoty roku vydání, $\log(1 + \text{cena})$ a $\log(1 + \text{počet jazyků})$, kde logaritmus tlumí extrémní hodnoty, například nejdražší hry nebo hry s 90 a více jazyky
-    \item binární příznaky: hra zdarma, protože se hry zdarma chovají jinak než placené, a podpora platforem Windows, macOS a Linux
-    \item multi-hot kódování 22 žánrů s alespoň 50 hrami v trénovací množině
-    \item multi-hot kódování 19 kategorií popisujících design hry, například Single-player, Co-op nebo podpora VR
-    \item multi-hot kódování 29 jazyků podporovaných alespoň 1\,\% trénovacích her
-\end{itemize}
-Obrazovým vstupem $\mathbf{I}_i$ je úvodní header a první tři screenshoty každé hry, zmenšené a středově oříznuté na $3 \times 128 \times 128$ pixelů s hodnotami v intervalu $[0, 1]$.
+Každá hra je pro model popsána dvěma vstupy: vektorem metadat $\mathbf{m}_i \in \mathbb{R}^{77}$ a čtveřicí obrázků $\mathbf{I}_i$. Složení vektoru metadat shrnuje tabulka~\ref{tab:vstupy}. Spojité složky jsou standardizované, přičemž cena a počet jazyků jsou nejprve logaritmovány, protože logaritmus tlumí extrémní hodnoty, například nejdražší hry nebo hry s 90 a více jazyky. Hry zdarma mají vlastní příznak, protože se chovají jinak než placené. Kategorie popisují design hry, například Single-player, Co-op nebo podporu VR.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{lr}
+        \toprule
+        Skupina složek & Počet \\
+        \midrule
+        Rok vydání, $\log(1 + \text{cena})$ a $\log(1 + \text{počet jazyků})$ & 3 \\
+        Binární příznaky: hra zdarma, Windows, macOS a Linux & 4 \\
+        Multi-hot žánry s alespoň 50 hrami v trénovací množině & 22 \\
+        Multi-hot kategorie popisující design hry & 19 \\
+        Multi-hot jazyky podporované alespoň 1\,\% trénovacích her & 29 \\
+        \midrule
+        Celkem & 77 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Složení vektoru metadat $\mathbf{m}_i$.}
+    \label{tab:vstupy}
+\end{table}
+
+Obrazovým vstupem $\mathbf{I}_i$ jsou čtyři obrázky každé hry: úvodní header a první tři screenshoty. Screenshoty byly staženy v náhledovém rozlišení $600 \times 338$ pixelů místo plného $1920 \times 1080$. Kvůli délce trénování byl každý obrázek jednorázově středově oříznut na čtverec a zmenšen na $3 \times 128 \times 128$ pixelů, takže se celkem přibližně 255 tisíc obrázků během trénování nemusí znovu dekódovat ani zmenšovat. Hodnoty pixelů jsou při načtení převedeny do intervalu $[0, 1]$. Ořez ukazuje obrázek~\ref{fig:obrazky}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{obrazky.pdf}
+    \caption{Stažené obrázky hry Counter-Strike~2~\cite{steam_cs2} s vyznačeným středovým ořezem nahoře a výsledné obrázky $128 \times 128$ pixelů na vstupu modelu dole.}
+    \label{fig:obrazky}
+\end{figure}
 
 \subsection{Prevence úniku informací}
 
