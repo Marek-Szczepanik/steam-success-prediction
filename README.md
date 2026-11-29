@@ -52,7 +52,7 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři semena (`123`, `420`
 │   ├── main.tex                 # Hlavní soubor technické zprávy
 │   ├── chapter/                 # Jednotlivé kapitoly zprávy (01_uvod.tex až 06_zaver.tex)
 │   ├── references.bib           # Citovaná literatura
-│   └── images/                  # Grafy ve formátu PDF (krivky.pdf, chyby.pdf)
+│   └── images/                  # Grafy ve formátu PDF (cil.pdf, krivky.pdf, chyby.pdf)
 ├── data/                        # Stažená metadata, obrázky a .npy pole (mimo Git)
 └── runs/                        # Checkpointy (best.pt), TensorBoard záznamy a historie běhů (mimo Git)
 ```

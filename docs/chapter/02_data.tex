@@ -47,6 +47,15 @@ Data rozděluji chronologicky podle roku vydání podle tabulky~\ref{tab:rozdele
     \label{tab:rozdeleni}
 \end{table}
 
+Obrázek~\ref{fig:cil} ukazuje rozdělení počtu recenzí v trénovací množině před a po logaritmické transformaci. Původní počty jsou extrémně zešikmené – drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení vhodné pro regresi.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{cil.pdf}
+    \caption{Rozdělení počtu recenzí na trénovací množině před transformací vlevo a po logaritmické transformaci $y = \log(1 + r^+ + r^-)$ vpravo.}
+    \label{fig:cil}
+\end{figure}
+
 \subsection*{Vstupy modelu}
 
 Metadata každé hry kóduji do 77 číselných vstupů:
