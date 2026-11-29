@@ -23,7 +23,7 @@ kde $m$ je počet her ve vyhodnocované množině. Hlavní metrikou je MAE, prot
 
 \subsection{Baseline}
 
-Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako reference čtyři modely bez obrazového vstupu shrnuté v tabulce~\ref{tab:baseline}. Konstantní průměr ukazuje chybu odhadu bez jakýchkoli informací o hře. Lineární regrese a gradient boosting pocházejí z knihovny scikit-learn~\cite{pedregosa2011sklearn} (\texttt{LinearRegression} a \texttt{Hist\-Gradient\-Boosting\-Regressor}) a byly použity ve výchozím nastavení. Ze všech referencí se modelům s obrázky nejvíce podobá vícevrstvý perceptron (MLP), a jeho srovnání s nimi proto nejpříměji ukazuje přínos obrázků.
+Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako reference čtyři modely bez obrazového vstupu shrnuté v tabulce~\ref{tab:baseline}. Konstantní průměr ukazuje chybu odhadu bez jakýchkoli informací o hře. Lineární regrese a gradient boosting byly použity ve výchozím nastavení tříd \texttt{LinearRegression} a \texttt{Hist\-Gradient\-Boosting\-Regressor} z knihovny scikit-learn~\cite{pedregosa2011sklearn}. Ze všech referencí se modelům s obrázky nejvíce podobá vícevrstvý perceptron (MLP), a jeho srovnání s nimi proto nejpříměji ukazuje přínos obrázků.
 
 \begin{table}[h]
     \centering
@@ -43,12 +43,12 @@ Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako ref
 
 \subsection{Hybridní architektura}
 
-Modely A i B sdílejí stejnou hybridní architekturu znázorněnou na obrázku~\ref{fig:architektura} a liší se pouze obrazovým encoderem $e_\psi$. Encoder převede každý ze čtyř obrázků hry na příznakový vektor délky $d$. Čtyři vektory se zprůměrují, spojí s vektorem metadat $\mathbf{m}_i$ a předají MLP hlavě $g_\phi$:
+Aby model mohl využít obrázky i metadata zároveň, byla navržena hybridní architektura znázorněná na obrázku~\ref{fig:architektura}. Každý ze čtyř obrázků hry nejprve zpracuje obrazový encoder $e_\psi$, tedy síť, která obrázek převede na příznakový vektor délky $d$. Všechny čtyři obrázky zpracovává tentýž encoder, takže počet jeho parametrů s počtem obrázků neroste. Čtyři vektory se zprůměrují, aby výsledek nezávisel na pořadí screenshotů, spojí se s vektorem metadat $\mathbf{m}_i$ a předají hlavě $g_\phi$, která vrátí odhad $\hat{y}_i$:
 \begin{equation}
     \hat{y}_i = g_\phi\left(\left[\frac{1}{4} \sum_{k=1}^{4} e_\psi(I_{i,k}) \,;\, \mathbf{m}_i\right]\right), \qquad
     g_\phi(\mathbf{z}) = \mathbf{w}^{(2)\top} \,\mathrm{ReLU}\!\left(\mathbf{W}^{(1)} \mathbf{z} + \mathbf{b}^{(1)}\right) + b^{(2)}.
 \end{equation}
-Jeden sdílený encoder zpracovává všechny čtyři snímky, takže počet jeho parametrů s počtem obrázků neroste, a průměrování nezávisí na pořadí screenshotů. Hlava $g_\phi$ má stejnou stavbu jako baseline MLP: lineární vrstvu se šířkou $h$, aktivaci ReLU a lineární výstup s jedním neuronem, přičemž šířka $h$ je laděný hyperparametr.
+Hlava má stejnou stavbu jako referenční MLP, tedy lineární vrstvu o šířce $h$, aktivaci ReLU a lineární výstup s jedním neuronem. Na této architektuře jsou postaveny dva modely, které se liší pouze encoderem. Model~A používá vlastní konvoluční síť trénovanou od náhodné inicializace a model~B předtrénovaný encoder.
 
 \begin{figure}[h]
     \centering
@@ -82,13 +82,37 @@ Jeden sdílený encoder zpracovává všechny čtyři snímky, takže počet jeh
 
 \subsection{Model A: vlastní CNN}
 
-Encoder modelu~A je konvoluční síť trénovaná od náhodné inicializace. Tvoří ji tři bloky, z nichž každý obsahuje dvě konvoluce $3 \times 3$ s aktivací ReLU a max pooling $2 \times 2$ zmenšující prostorové rozlišení na polovinu. Počet kanálů v blocích roste na 16, 32 a 64 a rozlišení klesá ze $128 \times 128$ na $16 \times 16$: úvodní vrstvy typicky zachycují hrany, barvy a kontrast, hlubší vrstvy z nich skládají textury a prvky rozhraní.
+Encoder modelu~A je znázorněný na obrázku~\ref{fig:model_a}. Vstupní obrázek o rozměru $3 \times 128 \times 128$ nejprve projde třemi konvolučními bloky. Každý blok obsahuje dvě konvoluce $3 \times 3$ s aktivací ReLU a max pooling $2 \times 2$, který zmenší rozlišení na polovinu, zatímco počet kanálů roste na 16, 32 a 64. Úvodní bloky přitom typicky zachycují hrany, barvy a kontrast a hlubší z nich skládají textury a prvky rozhraní.
 
-Následuje global average pooling, který každou ze 64 map příznaků shrne jediným číslem, takže zachycuje, \emph{zda} se daný vzor v obrázku vyskytuje, nikoli \emph{kde}. V původním návrhu sítě bylo místo něj použito zploštění map do plně propojené vrstvy se 4,2 milionu parametrů, global average pooling tak počet parametrů encoderu výrazně snížil. Za průměrováním následují dvě plně propojené vrstvy $64 \to 128 \to 64$ s aktivací ReLU, takže $d = 64$.
+Z posledního bloku vychází 64 map příznaků o rozměru $16 \times 16$, které global average pooling zprůměruje každou na jediné číslo. Díky tomu encoder vystačí s 88\,656 parametry, zatímco zploštění map do plně propojené vrstvy by vyžadovalo 4,2 milionu parametrů, tedy více než devadesátkrát více, než je trénovacích her, a výrazně by zvýšilo riziko přeučení. Nakonec dvě plně propojené vrstvy s aktivací ReLU převedou vektor na výsledný příznakový vektor délky $d = 64$.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        layer/.style={draw, rounded corners, align=center, font=\scriptsize, minimum width=1.85cm, inner sep=3pt},
+        dim/.style={font=\scriptsize, anchor=north},
+        arr/.style={-Stealth}
+    ]
+        \node[layer, fill=gray!10, minimum height=2.4cm] (in) at (0, 0) {obrázek};
+        \node[layer, fill=blue!10, minimum height=2.1cm] (b1) at (2.3, 0) {blok 1\\2$\times$ konv. $3{\times}3$\\ReLU\\max pool};
+        \node[layer, fill=blue!10, minimum height=1.8cm] (b2) at (4.6, 0) {blok 2\\2$\times$ konv. $3{\times}3$\\ReLU\\max pool};
+        \node[layer, fill=blue!10, minimum height=1.5cm] (b3) at (6.9, 0) {blok 3\\2$\times$ konv. $3{\times}3$\\ReLU\\max pool};
+        \node[layer, fill=green!12, minimum height=0.9cm] (gap) at (9.2, 0) {global\\average pool};
+        \node[layer, fill=orange!15, minimum height=0.9cm] (fc1) at (11.5, 0) {plně\\propojená\\ReLU};
+        \node[layer, fill=orange!15, minimum height=0.9cm] (fc2) at (13.8, 0) {plně\\propojená\\ReLU};
+        \foreach \a/\b in {in/b1, b1/b2, b2/b3, b3/gap, gap/fc1, fc1/fc2} \draw[arr] (\a) -- (\b);
+        \foreach \n/\t in {in/{3 \times 128 \times 128}, b1/{16 \times 64 \times 64}, b2/{32 \times 32 \times 32}, b3/{64 \times 16 \times 16}, gap/{64}, fc1/{128}, fc2/{d = 64}}
+            \node[dim] at (\n |- 0, -1.35) {$\t$};
+    \end{tikzpicture}
+    \caption{Encoder $e_\psi$ modelu A. Pod každou vrstvou je rozměr jejího výstupu.}
+    \label{fig:model_a}
+\end{figure}
 
 \subsection{Model B: předtrénovaný encoder}
 
-Model~B využívá jako encoder síť ConvNeXt-Tiny~\cite{liu2022convnext} předtrénovanou na datasetu ImageNet~\cite{deng2009imagenet} z knihovny \texttt{torchvision}. Po odstranění klasifikační vrstvy vrací příznakový vektor délky $d = 768$. Váhy encoderu zůstaly zmrazené a trénovala se pouze hlava $g_\phi$, jak shrnuje tabulka~\ref{tab:parametry}. Obrázky byly normalizovány statistikami ImageNetu a encoder zůstal i při trénování v režimu inference, aby byl vypnutý stochastic depth náhodně vynechávající bloky sítě. Zatímco předtrénování probíhalo na rozlišení $224 \times 224$, zde síť dostává výřezy $128 \times 128$, takže v posledním bloku působí $7 \times 7$ konvoluce nad menší mřížkou $4 \times 4$.
+Model~A se musí naučit rozpoznávat vizuální vzory pouze z trénovacích her. Model~B místo toho využívá encoder předtrénovaný na velkém množství obrázků, který obecné vizuální příznaky již zná. Jde o síť ConvNeXt-Tiny~\cite{liu2022convnext} z knihovny \texttt{torchvision} předtrénovanou na datasetu ImageNet~\cite{deng2009imagenet}, ze které byla odstraněna klasifikační vrstva, takže vrací příznakový vektor délky $d = 768$.
+
+Váhy encoderu zůstaly zmrazené a trénovala se pouze hlava $g_\phi$. Model~B tak má i přes 27,8 milionu parametrů encoderu méně trénovaných parametrů než model~A, jak ukazuje tabulka~\ref{tab:parametry}. Obrázky byly normalizovány statistikami ImageNetu, stejně jako při předtrénování. Encoder navíc i během trénování zůstal v režimu vyhodnocení, aby byl vypnutý stochastic depth, který jinak náhodně vynechává bloky sítě. Předtrénování probíhalo na rozlišení $224 \times 224$, zatímco zde síť dostává obrázky $128 \times 128$, takže v posledním bloku působí konvoluce $7 \times 7$ nad menší mřížkou $4 \times 4$.
 
 \begin{table}[h]
     \centering
@@ -97,7 +121,7 @@ Model~B využívá jako encoder síť ConvNeXt-Tiny~\cite{liu2022convnext} před
         \toprule
         Model & Dimenze $d$ & Encoder & Hlava $g_\phi$ & Trénované \\
         \midrule
-        MLP nad metadaty & -- & 0 & 10\,113 & 10\,113 \\
+        MLP & -- & 0 & 10\,113 & 10\,113 \\
         Model A & 64 & 88\,656 & 9\,153 & 97\,809 \\
         Model B & 768 & 27\,820\,128 & 54\,209 & 54\,209 \\
         \bottomrule
@@ -108,10 +132,12 @@ Model~B využívá jako encoder síť ConvNeXt-Tiny~\cite{liu2022convnext} před
 
 \subsection{Trénování}
 
-Všechny neuronové sítě byly implementovány v PyTorch~\cite{paszke2019pytorch} a trénovány minimalizací Huberovy ztráty optimizerem AdamW~\cite{loshchilov2019adamw}:
+Všechny neuronové sítě byly implementovány v PyTorch~\cite{paszke2019pytorch} a trénovány minimalizací Huberovy ztráty optimizerem AdamW~\cite{loshchilov2019adamw}, který kombinuje adaptivní velikost kroku s regularizací vah:
 \begin{equation}
     \theta_t = \theta_{t-1} - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right),
 \end{equation}
-kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Baseline MLP nad metadaty používal $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256; hyperparametry modelů~A a~B byly určeny random searchem popsaným v kapitole~4.
+kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Referenční MLP používal ručně zvolené hodnoty $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256. Hyperparametry modelů~A a~B byly určeny random searchem popsaným v kapitole~4.
 
-Po každé epoše se vyhodnotila validační MAE a uložil se doposud nejlepší model. Trénování běželo nejvýše 15 epoch a pokud se validační MAE nezlepšila 3 epochy po sobě, ukončil ho early stopping. Výběr hyperparametrů i nejlepší epochy probíhal výhradně na validační množině. Dopředný průchod probíhal ve smíšené přesnosti \texttt{bfloat16}, ztráta se počítala ve \texttt{float32}; díky shodnému rozsahu exponentu obou formátů nebylo nutné škálovat gradienty. Každý finální model byl natrénován se třemi náhodnými seedy 123, 420 a 666, které řídily inicializaci vah i pořadí trénovacích dat.
+Po každé epoše se vyhodnotila validační MAE a uložil se doposud nejlepší model. Kvůli časové náročnosti bylo trénování omezeno na 15 epoch a ukončil ho early stopping, pokud se validační MAE nezlepšila 3 epochy po sobě. Výběr hyperparametrů i nejlepší epochy tak probíhal výhradně na validační množině a testovací množina zůstala jen pro závěrečné vyhodnocení.
+
+Pro úsporu času a paměti probíhal dopředný průchod ve smíšené přesnosti \texttt{bfloat16} a ztráta se počítala ve \texttt{float32}. Oba formáty mají stejný rozsah exponentu, takže na rozdíl od \texttt{float16} nebylo nutné škálovat gradienty. Každý finální model byl natrénován se třemi seedy 123, 420 a 666, které řídily inicializaci vah i pořadí trénovacích dat, aby bylo možné odhadnout rozptyl výsledků.
