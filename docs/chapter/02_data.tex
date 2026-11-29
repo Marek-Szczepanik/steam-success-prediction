@@ -39,7 +39,7 @@ Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vy
 \begin{equation}
     y_i = \log\left(1 + r_i^{+} + r_i^{-}\right).
 \end{equation}
-Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení vhodné pro regresi a stejná odchylka na této škále odpovídá stejnému relativnímu poměru počtu recenzí, takže menší i velké hry mají při učení srovnatelnou váhu.
+Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení a stejný rozdíl na této škále odpovídá stejnému poměru počtu recenzí, takže malé i velké hry jsou zastoupeny srovnatelně.
 
 \begin{figure}[h]
     \centering
@@ -48,7 +48,7 @@ Po transformaci má cíl $y$ plynulé, výrazně symetričtější rozdělení v
     \label{fig:cil}
 \end{figure}
 
-Vyčištěná data byla rozdělena chronologicky podle roku vydání podle tabulky~\ref{tab:rozdeleni}, takže se modely vyhodnocují na hrách vydaných později než trénovací vzorky, stejně jako při praktickém použití. Jednotkou dělení je unikátní hra. Náhodná křížová validace nebyla použita: dat je dostatek pro samostatnou validační i testovací množinu a náhodné foldy by porušily časovou posloupnost.
+Vyčištěná data byla rozdělena chronologicky podle roku vydání, jak shrnuje tabulka~\ref{tab:rozdeleni}. Modely se tak vyhodnocují na hrách vydaných později než hry trénovací, stejně jako při praktickém použití. Náhodná křížová validace nebyla použita, protože dat je dostatek pro samostatnou validační i testovací množinu a náhodné foldy by porušily časovou posloupnost.
 
 \begin{table}[h]
     \centering
@@ -69,11 +69,11 @@ Vyčištěná data byla rozdělena chronologicky podle roku vydání podle tabul
 
 Metadata každé hry byla zakódována do vektoru $\mathbf{m}_i \in \mathbb{R}^{77}$ s těmito vstupy:
 \begin{itemize}
-    \item standardizovaný rok vydání, $\log(1 + \text{cena})$ a $\log(1 + \text{počet jazyků})$,
-    \item binární příznaky: hra zdarma a podpora platforem Windows, macOS a Linux,
-    \item multi-hot kódování 22 žánrů s alespoň 50 hrami v trénovací množině,
-    \item multi-hot kódování 19 kategorií popisujících design hry, například Single-player, Co-op nebo podpora VR,
-    \item multi-hot kódování 29 jazyků podporovaných alespoň 1\,\% trénovacích her.
+    \item standardizované hodnoty roku vydání, $\log(1 + \text{cena})$ a $\log(1 + \text{počet jazyků})$, kde logaritmus tlumí extrémní hodnoty, například nejdražší hry nebo hry s 90 a více jazyky
+    \item binární příznaky: hra zdarma, protože se hry zdarma chovají jinak než placené, a podpora platforem Windows, macOS a Linux
+    \item multi-hot kódování 22 žánrů s alespoň 50 hrami v trénovací množině
+    \item multi-hot kódování 19 kategorií popisujících design hry, například Single-player, Co-op nebo podpora VR
+    \item multi-hot kódování 29 jazyků podporovaných alespoň 1\,\% trénovacích her
 \end{itemize}
 Obrazovým vstupem $\mathbf{I}_i$ je úvodní header a první tři screenshoty každé hry, zmenšené a středově oříznuté na $3 \times 128 \times 128$ pixelů s hodnotami v intervalu $[0, 1]$.
 
