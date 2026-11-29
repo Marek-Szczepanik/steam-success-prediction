@@ -23,7 +23,23 @@ kde $m$ je počet her ve vyhodnocované množině. Hlavní metrikou je MAE, prot
 
 \subsection{Baseline}
 
-Jako reference pracující pouze s metadaty slouží čtyři modely. Nejjednodušší baseline předpovídá pro každou hru průměr $\bar{y}_{\text{train}} = 4{,}05$ z trénovací množiny. Jako klasické modely strojového učení byly použity lineární regrese a gradient boosting implementovaný třídou \texttt{Hist\-Gradient\-Boosting\-Regressor} s výchozí kvadratickou ztrátou v knihovně scikit-learn~\cite{pedregosa2011sklearn}. Čtvrtou referencí je vícevrstvý perceptron nad metadaty s jednou skrytou vrstvou o 128 neuronech, aktivací ReLU a 10\,113 parametry. Ten přímo odpovídá na otázku, zda přidání obrázků zlepšuje neuronový model.
+Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako reference čtyři modely bez obrazového vstupu shrnuté v tabulce~\ref{tab:baseline}. Konstantní průměr ukazuje chybu odhadu bez jakýchkoli informací o hře. Lineární regrese a gradient boosting pocházejí z knihovny scikit-learn~\cite{pedregosa2011sklearn} (\texttt{LinearRegression} a \texttt{Hist\-Gradient\-Boosting\-Regressor}) a byly použity ve výchozím nastavení. Ze všech referencí se modelům s obrázky nejvíce podobá vícevrstvý perceptron (MLP), a jeho srovnání s nimi proto nejpříměji ukazuje přínos obrázků.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lll}
+        \toprule
+        Model & Vstup & Popis \\
+        \midrule
+        Konstantní průměr & žádný & vždy předpoví průměr trénovací množiny 4,05 \\
+        Lineární regrese & metadata & lineární kombinace vstupů bez regularizace \\
+        Gradient boosting & metadata & soubor rozhodovacích stromů, kvadratická ztráta \\
+        MLP & metadata & 1 skrytá vrstva se 128 neurony, ReLU \\
+        \bottomrule
+    \end{tabular}
+    \caption{Referenční modely bez obrazového vstupu.}
+    \label{tab:baseline}
+\end{table}
 
 \subsection{Hybridní architektura}
 
