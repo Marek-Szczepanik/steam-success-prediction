@@ -32,11 +32,11 @@ Oba experimenty vycházejí z modelu~B, mění vždy jedinou část a byly vyhod
 
 \subsection{Experiment 2: encoder CLIP}\label{sec:exp2}
 
-\paragraph{Otázka} Sníží náhrada encoderu ConvNeXt-Tiny encoderem CLIP ViT-B/32 chybu, pokud ponecháme stejnou hlavu, hyperparametry, data i vstupní obrázky $128 \times 128$?
+\paragraph{Otázka} Sníží náhrada encoderu ConvNeXt-Tiny encoderem CLIP ViT-B/32 chybu, pokud ponecháme stejnou hlavu, hyperparametry, data i obrázky?
 
 \paragraph{Hypotéza} Model CLIP~\cite{radford2021clip} je předtrénován kontrastivně na párech obrázků a textů z internetu, nikoli na klasifikaci objektů v ImageNetu. Jeho příznaky proto lépe vystihnou výtvarný styl, žánrovou atmosféru i kvalitu zpracování herních vizuálů a sníží chybu oproti ConvNeXt-Tiny.
 
-\paragraph{Postup} V modelu~B byl ConvNeXt-Tiny nahrazen zmrazeným obrazovým tělem modelu CLIP ViT-B/32 s vahami OpenAI z knihovny OpenCLIP~\cite{ilharco2021openclip}. Encoder má 87,8 milionu zmrazených parametrů a výstup délky $d = 512$, takže trénovaná hlava $g_\phi$ při $h = 64$ čítá 37\,825 parametrů. Výřezy $128 \times 128$ byly bikubicky zvětšeny na nativní rozlišení $224 \times 224$ a normalizovány statistikami CLIPu. Hlava, trénovací postup i hyperparametry modelu~B zůstaly beze změny. Referencí je finální model~B s encoderem ConvNeXt-Tiny.
+\paragraph{Postup} V modelu~B byl ConvNeXt-Tiny nahrazen zmrazeným obrazovým tělem modelu CLIP ViT-B/32 s vahami OpenAI z knihovny OpenCLIP~\cite{ilharco2021openclip}. Protože CLIP očekává obrázky o rozlišení $224 \times 224$, byly obrázky $128 \times 128$ bikubicky zvětšeny na toto rozlišení a normalizovány statistikami CLIPu. Encoder s 87,8 miliony parametrů vrací vektor délky $d = 512$, takže trénovaná hlava $g_\phi$ při $h = 64$ čítá 37\,825 parametrů. Hlava, trénovací postup, hyperparametry i tři seedy zůstaly stejné jako u finálního modelu~B, který slouží jako reference.
 
 \begin{table}[h]
     \centering

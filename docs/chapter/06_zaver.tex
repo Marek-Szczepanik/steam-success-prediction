@@ -1,8 +1,6 @@
 \section{Závěr}\label{sec:zaver}
 
-Obrázky na Steamu nesou o popularitě hry informaci, která v metadatech není, a největší přínos přinesla volba kontrastivně předtrénovaného encoderu CLIP ViT-B/32 s testovací MAE $1{,}108 \pm 0{,}003$ oproti $1{,}183 \pm 0{,}007$ u ConvNeXt-Tiny, $1{,}200 \pm 0{,}012$ u vlastní CNN a $1{,}230 \pm 0{,}005$ u MLP nad metadaty. Předtrénované encodery ale využily miliony externích snímků a nesrovnatelně větší výpočetní rozpočet než model~A trénovaný pouze na 45\,565 hrách. Publikované práce nad \emph{Steam Games Dataset} nejsou přímo srovnatelné, protože neexistuje standardní benchmarkový protokol a studie se liší definicí cíle, například klasifikací pásem vlastníků, náhodným dělením dat či zapojením post-release tagů.
-
-Hlavními metodickými omezeními práce jsou hledání hyperparametrů s jedním seedem 123 zahrnutým i do finální trojice, což způsobuje mírný optimismus na validaci, ale nikoliv na nezávislém testu, dále převzetí hyperparametrů ConvNeXtu pro CLIP, limit 15 epoch omezující dotrénování modelu~A a výstup v \texttt{bfloat16}, který predikce kvantizuje s krokem přibližně $0{,}015$ až $0{,}03$. Přirozeným rozšířením by bylo zapojení krátkého textového popisu hry, pozornostní vážení snímků místo prostého průměru a částečný fine-tuning nebo adaptéry LoRA u posledních vrstev CLIPu.
+Obrázky na Steamu nesou o popularitě hry informaci, která v metadatech není, a největší přínos přinesla volba kontrastivně předtrénovaného encoderu CLIP ViT-B/32 s testovací MAE $1{,}108 \pm 0{,}003$ oproti $1{,}183 \pm 0{,}007$ u ConvNeXt-Tiny, $1{,}200 \pm 0{,}012$ u vlastní CNN a $1{,}230 \pm 0{,}005$ u MLP nad metadaty. Přirozeným rozšířením by bylo zapojení krátkého textového popisu hry, pozornostní vážení snímků místo prostého průměru a částečný fine-tuning nebo adaptéry LoRA u posledních vrstev CLIPu.
 
 \subsection{Využití generativní AI}\label{sec:ai}
 
