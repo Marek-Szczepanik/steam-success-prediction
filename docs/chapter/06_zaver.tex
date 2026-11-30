@@ -1,7 +1,11 @@
 \section{Závěr}\label{sec:zaver}
 
-Obrázky na Steamu nesou o popularitě hry informaci, která v metadatech není, a největší přínos přinesla volba kontrastivně předtrénovaného encoderu CLIP ViT-B/32 s testovací MAE $1{,}108 \pm 0{,}003$ oproti $1{,}183 \pm 0{,}007$ u ConvNeXt-Tiny, $1{,}200 \pm 0{,}012$ u vlastní CNN a $1{,}230 \pm 0{,}005$ u MLP nad metadaty. Přirozeným rozšířením by bylo zapojení krátkého textového popisu hry, pozornostní vážení snímků místo prostého průměru a částečný fine-tuning nebo adaptéry LoRA u posledních vrstev CLIPu.
+Obrázky predikci popularity zpřesňují, odpověď na otázku z úvodu je tedy kladná. Experiment~1 ukázal, že obrázky metadata doplňují, samy je však nenahradí. S vlastní CNN i s ConvNeXt-Tiny bylo zlepšení jen mírné a rozdíl mezi nimi neprůkazný. Model~B snížil testovací MAE oproti MLP o 0,047, tedy zhruba o 5\,\% v počtu recenzí. Výrazný přínos přinesl až encoder CLIP ViT-B/32 se zlepšením o 0,122, tedy přibližně o 13\,\%. Obrázky pravděpodobně zachycují vizuální kvalitu a styl hry, které v metadatech nejsou, a reprezentace CLIPu naučená na párech obrázků a textů je vystihuje lépe než příznaky naučené klasifikovat objekty.
 
-\subsection{Využití generativní AI}\label{sec:ai}
+Přesnost predikce však zůstává omezená. I nejlepší model se v počtu recenzí mýlí v průměru zhruba trojnásobně a úspěch virálních hitů z informací dostupných při vydání odhadnout nelze.
+
+Přirozeným rozšířením by bylo zapojení krátkého textového popisu hry, pozornostní vážení snímků místo prostého průměru a částečný fine-tuning nebo adaptéry LoRA u posledních vrstev CLIPu.
+
+\subsection*{Využití generativní AI}
 
 Generativní AI jsem využil jako pomoc při návrhu a psaní kódu, studiu metod a stylistické úpravě textu. Výstupy jsem průběžně ověřoval spuštěním a kontrolou kódu včetně tvarů tenzorů a absence úniku dat, sledováním trénování v TensorBoardu a přepočtem validačních i testovacích metrik přímo z uložených checkpointů a predikcí.
