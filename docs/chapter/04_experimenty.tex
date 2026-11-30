@@ -1,34 +1,56 @@
 \section{Experimenty}\label{sec:experimenty}
 
+Hybridní modely kombinují obrázky s metadaty, samotné srovnání s referenčními modely však neukáže, odkud jejich přínos pochází. Experimenty proto odpovídají na dvě konkrétní otázky. První zjišťuje, kolik informace o popularitě nesou samotné obrázky a zda metadata doplňují, nebo jen opakují totéž. Druhý ověřuje, zda záleží na volbě předtrénovaného encoderu, tedy zda reprezentace naučená na párech obrázků a textů zachytí herní vizuály lépe než reprezentace naučená klasifikovat objekty.
+
+Oba experimenty vycházejí z modelu~B, mění vždy jedinou část a byly vyhodnoceny na validační množině, aby testovací množina zůstala pro závěrečné srovnání v kapitole~\ref{sec:vysledky}. Protože podle validační množiny byly vybrány i hyperparametry, jsou absolutní hodnoty chyb mírně optimistické, srovnání variant se stejnými hyperparametry tím však ovlivněno není.
+
 \subsection{Experiment 1: přínos jednotlivých modalit}\label{sec:exp1}
 
-\textbf{Hypotéza:} Obrázky nesou o popularitě informaci, která v metadatech obsažena není. Kombinace obrázků a metadat proto dosáhne nižší chyby než samotná metadata, zatímco samotné obrázky budou slabším prediktorem než metadata.
+\paragraph{Otázka} Sníží přidání obrázků chybu oproti samotným metadatům, pokud ponecháme stejnou hlavu, hyperparametry i data? A jak silným prediktorem jsou samotné obrázky?
 
-\textbf{Postup:} Porovnány byly tři varianty modelu~B: samotná hlava $g_\phi$ nad metadaty bez encoderu, varianta pouze s obrázky bez vstupu metadat a plný model využívající obě modality. Všechny varianty sdílely stejné rozdělení dat, trénovací postup, hyperparametry nejlepší konfigurace modelu~B a tři náhodná semena.
+\paragraph{Hypotéza} Obrázky nesou o popularitě informaci, která v metadatech obsažena není. Kombinace obou modalit proto dosáhne nižší chyby než samotná metadata, zatímco samotné obrázky budou slabším prediktorem než metadata.
+
+\paragraph{Postup} Model~B byl natrénován ve dvou upravených variantách. V první byl odebrán obrazový encoder, takže hlava $g_\phi$ dostávala pouze vektor metadat. Ve druhé byla naopak odebrána metadata, takže hlava dostávala pouze zprůměrovaný vektor obrázků. Obě varianty byly porovnány s finálním modelem~B, který používá oba vstupy. Všechny tři varianty měly stejné hyperparametry, trénovací postup i tři seedy, a liší se tedy pouze tím, co dostává hlava na vstupu.
 
 \begin{table}[h]
     \centering
     \small
-    \begin{tabular}{llcc}
+    \begin{tabular}{lcc}
         \toprule
-        Experiment & Varianta & Val MAE & Val RMSE \\
+        Varianta & Val MAE & Val RMSE \\
         \midrule
-        1 & pouze metadata & $1{,}175 \pm 0{,}003$ & $1{,}568 \pm 0{,}010$ \\
-        1 & pouze obrázky & $1{,}395 \pm 0{,}015$ & $1{,}789 \pm 0{,}008$ \\
-        1, 2 & obě modality, ConvNeXt-Tiny & $1{,}144 \pm 0{,}006$ & $1{,}539 \pm 0{,}008$ \\
-        2 & obě modality, CLIP ViT-B/32 & $\mathbf{1{,}065} \pm 0{,}004$ & $\mathbf{1{,}436} \pm 0{,}005$ \\
+        pouze metadata & $1{,}175 \pm 0{,}003$ & $1{,}568 \pm 0{,}010$ \\
+        pouze obrázky & $1{,}395 \pm 0{,}015$ & $1{,}789 \pm 0{,}008$ \\
+        obě modality & $\mathbf{1{,}144} \pm 0{,}006$ & $\mathbf{1{,}539} \pm 0{,}008$ \\
         \bottomrule
     \end{tabular}
-    \caption{Výsledky experimentů na validační množině: průměr $\pm$ směrodatná odchylka přes tři seedy při hyperparametrech modelu~B.}
-    \label{tab:experimenty}
+    \caption{Výsledky experimentu 1 na validační množině jako průměr $\pm$ směrodatná odchylka přes tři seedy.}
+    \label{tab:exp1}
 \end{table}
 
-\textbf{Výsledek:} Podle tabulky~\ref{tab:experimenty} dosáhly samotné obrázky MAE $1{,}395 \pm 0{,}015$, měly tedy výrazně vyšší chybu než samotná metadata s MAE $1{,}175 \pm 0{,}003$, ale stále mnohem nižší než predikce průměrem s chybou 1,783. Spojení obou modalit snížilo MAE oproti samotným metadatům o 0,031 na $1{,}144 \pm 0{,}006$, což odpovídá zhruba pětinásobku směrodatné odchylky mezi seedy. Hypotéza se potvrdila.
+\paragraph{Výsledek} Podle tabulky~\ref{tab:exp1} dosáhly samotné obrázky MAE $1{,}395 \pm 0{,}015$, měly tedy výrazně vyšší chybu než samotná metadata s MAE $1{,}175 \pm 0{,}003$, ale stále mnohem nižší než konstantní průměr s chybou 1,783. Spojení obou modalit snížilo MAE oproti samotným metadatům o 0,031 na $1{,}144 \pm 0{,}006$, což odpovídá zhruba pětinásobku směrodatné odchylky mezi seedy. Hypotéza se tedy potvrdila.
 
 \subsection{Experiment 2: encoder CLIP}\label{sec:exp2}
 
-\textbf{Hypotéza:} Model CLIP~\cite{radford2021clip} je předtrénován kontrastivně na párech obrázků a textů z internetu, nikoli na klasifikaci objektů v ImageNetu. Jeho příznaky proto lépe vystihnou výtvarný styl, žánrovou atmosféru i kvalitu zpracování herních vizuálů a sníží chybu oproti ConvNeXt-Tiny. Kontrastivně předtrénovaný encoder CLIP představuje techniku nad rámec cvičení.
+\paragraph{Otázka} Sníží náhrada encoderu ConvNeXt-Tiny encoderem CLIP ViT-B/32 chybu, pokud ponecháme stejnou hlavu, hyperparametry, data i vstupní obrázky $128 \times 128$?
 
-\textbf{Postup:} V modelu~B byl ConvNeXt-Tiny nahrazen zmrazenou obrazovou větví modelu CLIP ViT-B/32 s vahami OpenAI z knihovny OpenCLIP~\cite{ilharco2021openclip}. Encoder má 87,8 milionu zmrazených parametrů a výstup délky $d = 512$, takže trénovaná hlava $g_\phi$ při $h = 64$ čítá 37\,825 parametrů. Výřezy $128 \times 128$ byly bikubicky zvětšeny na nativní rozlišení $224 \times 224$ a normalizovány statistikami CLIPu. Hlava, trénovací postup i hyperparametry modelu~B zůstaly beze změny.
+\paragraph{Hypotéza} Model CLIP~\cite{radford2021clip} je předtrénován kontrastivně na párech obrázků a textů z internetu, nikoli na klasifikaci objektů v ImageNetu. Jeho příznaky proto lépe vystihnou výtvarný styl, žánrovou atmosféru i kvalitu zpracování herních vizuálů a sníží chybu oproti ConvNeXt-Tiny.
 
-\textbf{Výsledek:} S encoderem CLIP klesla validační MAE o 0,079 bodu na $1{,}065 \pm 0{,}004$ a RMSE na $1{,}436 \pm 0{,}005$. Zlepšení převyšuje desetinásobek směrodatné odchylky mezi seedy a na logaritmické škále odpovídá zpřesnění odhadu počtu recenzí přibližně o 8\,\%. Drobným vedlejším rozdílem bylo převzorkování na $224 \times 224$, avšak protože vycházelo ze stejného $128 \times 128$ výřezu bez nových detailů, plynulo zlepšení primárně ze sémanticky bohatší reprezentace CLIPu.
+\paragraph{Postup} V modelu~B byl ConvNeXt-Tiny nahrazen zmrazeným obrazovým tělem modelu CLIP ViT-B/32 s vahami OpenAI z knihovny OpenCLIP~\cite{ilharco2021openclip}. Encoder má 87,8 milionu zmrazených parametrů a výstup délky $d = 512$, takže trénovaná hlava $g_\phi$ při $h = 64$ čítá 37\,825 parametrů. Výřezy $128 \times 128$ byly bikubicky zvětšeny na nativní rozlišení $224 \times 224$ a normalizovány statistikami CLIPu. Hlava, trénovací postup i hyperparametry modelu~B zůstaly beze změny. Referencí je finální model~B s encoderem ConvNeXt-Tiny.
+
+\begin{table}[h]
+    \centering
+    \small
+    \begin{tabular}{lcc}
+        \toprule
+        Encoder & Val MAE & Val RMSE \\
+        \midrule
+        ConvNeXt-Tiny & $1{,}144 \pm 0{,}006$ & $1{,}539 \pm 0{,}008$ \\
+        CLIP ViT-B/32 & $\mathbf{1{,}065} \pm 0{,}004$ & $\mathbf{1{,}436} \pm 0{,}005$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Výsledky experimentu 2 na validační množině jako průměr $\pm$ směrodatná odchylka přes tři seedy.}
+    \label{tab:exp2}
+\end{table}
+
+\paragraph{Výsledek} Podle tabulky~\ref{tab:exp2} klesla s encoderem CLIP validační MAE o 0,079 bodu na $1{,}065 \pm 0{,}004$ a RMSE na $1{,}436 \pm 0{,}005$. Zlepšení převyšuje desetinásobek směrodatné odchylky mezi seedy a na logaritmické škále odpovídá zpřesnění odhadu počtu recenzí přibližně o 8\,\%. Hypotéza se potvrdila, zlepšení však nelze přičíst pouze způsobu předtrénování. CLIP totiž dostával obrázky zvětšené na rozlišení $224 \times 224$, na kterém byl předtrénován, zatímco ConvNeXt-Tiny pracoval s menším rozlišením $128 \times 128$.
