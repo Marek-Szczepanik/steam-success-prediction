@@ -2,7 +2,7 @@
 
 Obrázky predikci popularity zpřesňují, odpověď na otázku z úvodu je tedy kladná. Experiment~1 ukázal, že obrázky metadata doplňují, samy je však nenahradí. S vlastní CNN i s ConvNeXt-Tiny bylo zlepšení jen mírné a rozdíl mezi nimi neprůkazný. Model~B snížil testovací MAE oproti MLP o 0,047, tedy zhruba o 5\,\% v počtu recenzí. Výrazný přínos přinesl až encoder CLIP ViT-B/32 se zlepšením o 0,122, tedy přibližně o 13\,\%. Obrázky pravděpodobně zachycují vizuální kvalitu a styl hry, které v metadatech nejsou, a reprezentace CLIPu naučená na párech obrázků a textů je vystihuje lépe než příznaky naučené klasifikovat objekty.
 
-Přesnost predikce však zůstává omezená. I nejlepší model se v počtu recenzí mýlí v průměru zhruba trojnásobně a úspěch virálních hitů z informací dostupných při vydání odhadnout nelze.
+Přesnost predikce však zůstává omezená a i nejlepší model se v počtu recenzí mýlí v průměru zhruba trojnásobně. Data mají navíc dvě vlastnosti, které architektura sama nevyřeší. Cíl je silně zešikmený a logaritmická transformace jeho rozdělení sice vyrovnala, her s vysokou popularitou je však stále málo a modely je systematicky podhodnocují. Obrázky zároveň nesou o popularitě jen nepřímý signál, například o rozpočtu, žánru a stylu hry, o její skutečné kvalitě však nevypovídají.
 
 Přirozeným rozšířením by bylo zapojení krátkého textového popisu hry, pozornostní vážení snímků místo prostého průměru a částečný fine-tuning nebo adaptéry LoRA u posledních vrstev CLIPu.
 
