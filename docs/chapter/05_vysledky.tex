@@ -1,6 +1,6 @@
-\section{Výsledky a diskuse}
+\section{Výsledky a diskuse}\label{sec:vysledky}
 
-\subsection*{Srovnání modelů}
+\subsection{Srovnání modelů}\label{sec:srovnani}
 
 \begin{table}[h]
     \centering
@@ -28,7 +28,7 @@ Rozdíl mezi modely~B a~A činil pouze 0,011 na validaci a 0,017 na testu, což 
 
 Na testovací množině měly všechny modely vyšší chybu než na validační, protože hry z roku 2023 leží časově dál od trénovacích dat. Nejprudčeji se zhoršil gradient boosting z 1,189 na 1,284 MAE, takže na testu skončil hůře než lineární regrese s MAE 1,272. Rozhodovací stromy totiž nedokážou extrapolovat klesající trend roku vydání za hranici roku 2021, zatímco lineární a ReLU vrstvy ano. Klasické baseline modely mírně znevýhodňuje v MAE i učení kvadratickou ztrátou, avšak kontrolní přetrénování boostingu s $L_1$ ztrátou snížilo testovací MAE jen na 1,254, tedy stále za všemi neuronovými modely.
 
-\subsection*{Průběh trénování a analýza chyb}
+\subsection{Průběh trénování a analýza chyb}\label{sec:chyby}
 
 \begin{figure}[h]
     \centering
@@ -48,7 +48,7 @@ Jak ukazuje obrázek~\ref{fig:krivky}, u modelu~B trénovací ztráta dál klesa
 
 Podle obrázku~\ref{fig:chyby} všechny modely nadhodnocovaly hry s malým počtem recenzí a podhodnocovaly masové hity, takže jsou predikce stažené ke středu rozdělení. U her s $y \ge 8$ dosahovala průměrná chyba $-2{,}5$ až $-3{,}1$, což znamená skutečný počet recenzí 12- až 23krát vyšší než odhad, protože virální úspěch ze čtyř statických obrázků odhadnout nelze. Obrázky pomohly především u málo populárních her s $y < 1$, kde MAE klesla z 1,79 u metadat na 1,33 u modelu~B a 1,29 u CLIPu. U nejúspěšnějších her dokázal podhodnocení výrazněji zmírnit pouze CLIP.
 
-\subsection*{Výpočetní nároky}
+\subsection{Výpočetní nároky}\label{sec:naroky}
 
 \begin{table}[h]
     \centering

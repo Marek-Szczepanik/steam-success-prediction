@@ -1,8 +1,8 @@
-\section{Data}
+\section{Data}\label{sec:data}
 
 Projekt vychází z datasetu \emph{Steam Games Dataset}~\cite{fronkon_dataset} staženého z Hugging Face pod licencí CC~BY~4.0, který obsahuje metadata her ze Steamu a odkazy na jejich propagační obrázky. Kvůli reprodukovatelnosti byla použita pevná revize souboru \texttt{games.json} čítající 148\,909 záznamů a 42 sloupců.
 
-\subsection{Čištění}
+\subsection{Čištění}\label{sec:cisteni}
 
 Data byla čištěna v krocích podle tabulky~\ref{tab:cisteni}. Nejprve byla omezena na hry vydané do roku 2023, protože počty recenzí nejnovějších her nejsou v datasetu plně aktualizované. Ukazuje to medián poměru počtu recenzí a doporučení na obrázku~\ref{fig:pomer}, který v letech 2011--2023 pozvolna klesá z 1,43 na 1,06, od roku 2024 však prudce padá až na 0,81.
 
@@ -33,7 +33,7 @@ Následně byly vyřazeny hry s nulovým počtem recenzí, protože nulu nelze o
     \label{tab:cisteni}
 \end{table}
 
-\subsection{Cílová proměnná a časové rozdělení}
+\subsection{Cílová proměnná a časové rozdělení}\label{sec:cil}
 
 Protože Steam nezveřejňuje počty prodaných kopií, je popularita hry $i$ vyjádřena pomocí celkového počtu jejích pozitivních a negativních recenzí $r_i^{+} + r_i^{-}$. Jak ukazuje obrázek~\ref{fig:cil}, původní počty recenzí jsou extrémně pravostranně zešikmené, protože drtivá většina her spadá do prvního intervalu, zatímco nejúspěšnější tituly dosahují milionů recenzí. Jako cílová proměnná proto slouží jejich přirozený logaritmus:
 \begin{equation}
@@ -65,7 +65,7 @@ Vyčištěná data byla rozdělena chronologicky podle roku vydání, jak shrnuj
     \label{tab:rozdeleni}
 \end{table}
 
-\subsection{Vstupy modelu}
+\subsection{Vstupy modelu}\label{sec:vstupy}
 
 Každá hra je pro model popsána dvěma vstupy: vektorem metadat $\mathbf{m}_i \in \mathbb{R}^{77}$ a čtveřicí obrázků $\mathbf{I}_i$. Složení vektoru metadat shrnuje tabulka~\ref{tab:vstupy}. Spojité složky jsou standardizované, přičemž cena a počet jazyků jsou nejprve logaritmovány, protože logaritmus tlumí extrémní hodnoty, například nejdražší hry nebo hry s 90 a více jazyky. Hry zdarma mají vlastní příznak, protože se chovají jinak než placené. Kategorie popisují design hry, například Single-player, Co-op nebo podporu VR.
 
@@ -97,11 +97,11 @@ Obrazovým vstupem $\mathbf{I}_i$ jsou čtyři obrázky každé hry: úvodní he
     \label{fig:obrazky}
 \end{figure}
 
-\subsection{Prevence úniku informací}
+\subsection{Prevence úniku informací}\label{sec:leakage}
 
 Vstupy obsahují výhradně informace známé při vydání hry. Vyřazeny byly počty doporučení, odhady vlastníků, počty souběžných hráčů, herní doba, počet DLC i uživatelské tagy, které vznikají až po uvedení na trh. Ze systémových kategorií byly ponechány jen ty popisující herní design, protože kategorie přidělované dodatečně, například Steam Trading Cards, by prozrazovaly pozdější úspěch. Vyřazen byl i žánr Early Access, který odráží stav hry v době stažení dat, nikoli v den vydání. Průměry, směrodatné odchylky i slovníky žánrů a jazyků byly spočítány výhradně na trénovací množině.
 
-\subsection{Omezení dat}
+\subsection{Omezení dat}\label{sec:omezeni}
 
 \begin{itemize}
     \item Počet recenzí je jen nepřímou mírou prodejů.

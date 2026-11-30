@@ -1,6 +1,6 @@
-\section{Modely a trénování}
+\section{Modely a trénování}\label{sec:modely}
 
-Modely mají pro každou hru $i$ odhadnout její popularitu $y_i$ zavedenou v podkapitole~2.2. Protože $y_i$ nabývá spojitých hodnot, odhaduje se přímo jeho hodnota a úloha je tedy regresní. Model $f_\theta$ s parametry $\theta$ k tomu využívá vstupy z podkapitoly~2.3, tedy vektor metadat $\mathbf{m}_i$ a čtveřici obrázků $\mathbf{I}_i$, a vrací odhad $\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i)$ bez výstupní aktivační funkce. Hry se přitom považují za vzájemně nezávislé, jejich rozdělení se však v čase mění. Parametry $\theta$ se učí minimalizací průměrné ztráty $\ell$ přes $n$ her trénovací množiny:
+Modely mají pro každou hru $i$ odhadnout její popularitu $y_i$ zavedenou v podkapitole~\ref{sec:cil}. Protože $y_i$ nabývá spojitých hodnot, odhaduje se přímo jeho hodnota a úloha je tedy regresní. Model $f_\theta$ s parametry $\theta$ k tomu využívá vstupy z podkapitoly~\ref{sec:vstupy}, tedy vektor metadat $\mathbf{m}_i$ a čtveřici obrázků $\mathbf{I}_i$, a vrací odhad $\hat{y}_i = f_\theta(\mathbf{m}_i, \mathbf{I}_i)$ bez výstupní aktivační funkce. Hry se přitom považují za vzájemně nezávislé, jejich rozdělení se však v čase mění. Parametry $\theta$ se učí minimalizací průměrné ztráty $\ell$ přes $n$ her trénovací množiny:
 \begin{equation}
     \min_\theta \; \frac{1}{n} \sum_{i=1}^{n} \ell(\hat{y}_i, y_i).
 \end{equation}
@@ -21,7 +21,7 @@ Modely byly na validační a testovací množině vyhodnoceny pomocí MAE a RMSE
 \end{equation}
 kde $m$ je počet her ve vyhodnocované množině. Hlavní metrikou je MAE, protože chyba 1 odpovídá odhadu počtu recenzí, který se od skutečnosti liší přibližně $e \approx 2{,}7$krát, a lze ji tak přímo interpretovat. Doplňková RMSE silněji trestá velké chyby a ukazuje chování modelů u extrémních případů.
 
-\subsection{Baseline}
+\subsection{Baseline}\label{sec:baseline}
 
 Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako reference čtyři modely bez obrazového vstupu shrnuté v tabulce~\ref{tab:baseline}. Konstantní průměr ukazuje chybu odhadu bez jakýchkoli informací o hře. Lineární regrese a gradient boosting byly použity ve výchozím nastavení tříd \texttt{LinearRegression} a \texttt{Hist\-Gradient\-Boosting\-Regressor} z knihovny scikit-learn~\cite{pedregosa2011sklearn}. Ze všech referencí se modelům s obrázky nejvíce podobá vícevrstvý perceptron (MLP), a jeho srovnání s nimi proto nejpříměji ukazuje přínos obrázků.
 
@@ -41,7 +41,7 @@ Aby bylo možné posoudit, zda obrázky predikci zpřesňují, slouží jako ref
     \label{tab:baseline}
 \end{table}
 
-\subsection{Hybridní architektura}
+\subsection{Hybridní architektura}\label{sec:architektura}
 
 Aby model mohl využít obrázky i metadata zároveň, byla navržena hybridní architektura znázorněná na obrázku~\ref{fig:architektura}. Každý ze čtyř obrázků hry nejprve zpracuje obrazový encoder $e_\psi$, tedy síť, která obrázek převede na příznakový vektor délky $d$. Všechny čtyři obrázky zpracovává tentýž encoder, takže počet jeho parametrů s počtem obrázků neroste. Čtyři vektory se zprůměrují, aby výsledek nezávisel na pořadí screenshotů, spojí se s vektorem metadat $\mathbf{m}_i$ a předají hlavě $g_\phi$, která vrátí odhad $\hat{y}_i$:
 \begin{equation}
@@ -80,7 +80,7 @@ Hlava má stejnou stavbu jako referenční MLP, tedy lineární vrstvu o šířc
     \label{fig:architektura}
 \end{figure}
 
-\subsection{Model A: vlastní CNN}
+\subsection{Model A: vlastní CNN}\label{sec:model_a}
 
 Encoder modelu~A je znázorněný na obrázku~\ref{fig:model_a}. Vstupní obrázek o rozměru $3 \times 128 \times 128$ nejprve projde třemi konvolučními bloky. Každý blok obsahuje dvě konvoluce $3 \times 3$ s aktivací ReLU a max pooling $2 \times 2$, který zmenší rozlišení na polovinu, zatímco počet kanálů roste na 16, 32 a 64. Úvodní bloky přitom typicky zachycují hrany, barvy a kontrast a hlubší z nich skládají textury a prvky rozhraní.
 
@@ -108,7 +108,7 @@ Z posledního bloku vychází 64 map příznaků o rozměru $16 \times 16$, kter
     \label{fig:model_a}
 \end{figure}
 
-\subsection{Model B: předtrénovaný encoder}
+\subsection{Model B: předtrénovaný encoder}\label{sec:model_b}
 
 Model~A se musí naučit rozpoznávat vizuální vzory pouze z trénovacích her. Model~B místo toho využívá encoder předtrénovaný na velkém množství obrázků, který obecné vizuální příznaky již zná. Jde o síť ConvNeXt-Tiny~\cite{liu2022convnext} z knihovny \texttt{torchvision} předtrénovanou na datasetu ImageNet~\cite{deng2009imagenet}, ze které byla odstraněna klasifikační vrstva, takže vrací příznakový vektor délky $d = 768$.
 
@@ -130,13 +130,13 @@ Váhy encoderu zůstaly zmrazené a trénovala se pouze hlava $g_\phi$. Model~B 
     \label{tab:parametry}
 \end{table}
 
-\subsection{Trénování}
+\subsection{Trénování}\label{sec:trenovani}
 
 Všechny neuronové sítě byly implementovány v PyTorch~\cite{paszke2019pytorch} a trénovány minimalizací Huberovy ztráty optimizerem AdamW~\cite{loshchilov2019adamw}, který kombinuje adaptivní velikost kroku s regularizací vah:
 \begin{equation}
     \theta_t = \theta_{t-1} - \eta \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right),
 \end{equation}
-kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Referenční MLP používal ručně zvolené hodnoty $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256. Hyperparametry modelů~A a~B byly určeny random searchem popsaným v kapitole~4.
+kde $\hat{m}_t$ a $\hat{v}_t$ jsou korigované klouzavé průměry gradientu a jeho druhé mocniny, $\eta$ je learning rate a $\lambda$ oddělený weight decay, který se neškáluje adaptivním krokem. Referenční MLP používal ručně zvolené hodnoty $\eta = 10^{-3}$, $\lambda = 10^{-4}$ a velikost dávky 256. Hyperparametry modelů~A a~B byly určeny random searchem popsaným v kapitole~\ref{sec:experimenty}.
 
 Po každé epoše se vyhodnotila validační MAE a uložil se doposud nejlepší model. Kvůli časové náročnosti bylo trénování omezeno na 15 epoch a ukončil ho early stopping, pokud se validační MAE nezlepšila 3 epochy po sobě. Výběr hyperparametrů i nejlepší epochy tak probíhal výhradně na validační množině a testovací množina zůstala jen pro závěrečné vyhodnocení.
 
