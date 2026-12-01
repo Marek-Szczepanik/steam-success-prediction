@@ -2,9 +2,7 @@
 
 Semestrální projekt z předmětu **Úvod do deep learningu** zkoumající, zda propagační obrázky hry na platformě **Steam** – úvodní header a první tři screenshoty – zpřesňují odhad její budoucí popularity oproti samotným tabulkovým metadatům známým v době vydání.
 
-Popularita hry je definována na přirozené logaritmické škále celkového počtu recenzí:
-
-$$y = \log\left(1 + r^{+} + r^{-}\right)$$
+Popularita je měřena jako logaritmus celkového počtu recenzí, metriky v tabulce výsledků jsou na této škále.
 
 Nad vyčištěným souborem **63 804 her**, rozděleným chronologicky podle roku vydání (trénink do roku 2021, validace 2022, test 2023), projekt porovnává referenční modely nad metadaty (průměr, lineární regrese, gradient boosting, MLP) s multimodálními sítěmi kombinujícími metadata a sdílený obrazový encoder:
 - **Model A** – vlastní 6vrstvá konvoluční síť s globálním průměrováním trénovaná od nuly,
@@ -13,11 +11,11 @@ Nad vyčištěným souborem **63 804 her**, rozděleným chronologicky podle rok
 
 ## Hlavní výsledky
 
-Průměr $\pm$ výběrová směrodatná odchylka přes tři semena (`123`, `420`, `666`):
+Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`, `666`):
 
 | Model | Val MAE (2022) | Test MAE (2023) | Test RMSE (2023) | Trénované parametry |
 | :--- | :---: | :---: | :---: | ---: |
-| Průměr | `1.783` | `1.869` | `2.208` | – |
+| Konstantní průměr | `1.783` | `1.869` | `2.208` | – |
 | Lineární regrese | `1.243` | `1.272` | `1.695` | – |
 | Gradient boosting | `1.189 ± 0.002` | `1.284 ± 0.001` | `1.630 ± 0.001` | – |
 | MLP (metadata) | `1.179 ± 0.001` | `1.230 ± 0.005` | `1.606 ± 0.003` | 10 113 |
@@ -25,36 +23,24 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři semena (`123`, `420`
 | Model B (ConvNeXt-Tiny) | `1.144 ± 0.006` | `1.183 ± 0.007` | `1.587 ± 0.006` | 54 209 |
 | **Model B (CLIP ViT-B/32)** | **`1.065 ± 0.004`** | **`1.108 ± 0.003`** | **`1.481 ± 0.006`** | 37 825 |
 
-## Struktura repozitáře a výstupů
+## Struktura repozitáře
 
 ```text
-├── config.json                  # Hyperparametry finálních modelů, seedy a prostor pro random search
-├── eda.ipynb                    # Průzkumná analýza dat (EDA) a zdůvodnění kroků čištění
-├── requirements.txt             # Python závislosti
+├── config.json        # Hyperparametry finálních modelů, seedy a prostor pro random search
+├── eda.ipynb          # Průzkumná analýza dat a zdůvodnění kroků čištění
+├── requirements.txt   # Python závislosti
 ├── src/
-│   ├── preprocessing/           # Stažení a čištění metadat, stahování a předzpracování obrázků, Dataset
-│   ├── models/                  # Architektury: MLP, HybridModel, Model A (CNN), Model B (ConvNeXt), CLIP
-│   ├── utils/                   # Výpis postupu a odhad zbývajícího času trénování
-│   ├── train.py                 # Trénování modelů a random search hyperparametrů
-│   ├── experiments.py           # Cílené experimenty (ablace modalit, záměna encoderu za CLIP)
-│   ├── evaluate.py              # Finální evaluace na val/test množině a měření rychlosti inference
-│   └── plots.py                 # Generování grafů pro technickou zprávu
-├── results/                     # Výsledné tabulky a predikce (verzováno v Gitu)
-│   ├── evaluation.csv           # Souhrn metrik (val/test MAE, RMSE), počtu parametrů a rychlosti inference
-│   ├── experiments.csv          # Výsledky cílených experimentů 1 a 2
-│   ├── search_model_a.csv       # Výsledky random searche pro model A
-│   ├── search_model_b.csv       # Výsledky random searche pro model B
-│   ├── metadata_models.csv      # Validační výsledky baseline modelů a MLP nad metadaty
-│   ├── model_a.csv              # Validační výsledky finálního modelu A
-│   ├── model_b.csv              # Validační výsledky finálního modelu B
-│   └── predictions.csv          # Uložené predikce všech finálních modelů a seedů pro analýzu chyb
-├── docs/                        # Technická zpráva v LaTeXu a vygenerované grafy
-│   ├── main.tex                 # Hlavní soubor technické zprávy
-│   ├── chapter/                 # Jednotlivé kapitoly zprávy (01_uvod.tex až 06_zaver.tex)
-│   ├── references.bib           # Citovaná literatura
-│   └── images/                  # Grafy ve formátu PDF (cil.pdf, krivky.pdf, chyby.pdf)
-├── data/                        # Stažená metadata, obrázky a .npy pole (mimo Git)
-└── runs/                        # Checkpointy (best.pt), TensorBoard záznamy a historie běhů (mimo Git)
+│   ├── preprocessing/ # Stažení a čištění metadat, stažení a předzpracování obrázků, Dataset
+│   ├── models/        # Architektury: MLP, hybridní model, model A, model B, CLIP
+│   ├── utils/         # Výpis průběhu trénování
+│   ├── train.py       # Trénování modelů a random search
+│   ├── experiments.py # Cílené experimenty
+│   ├── evaluate.py    # Vyhodnocení na validační a testovací množině, rychlost inference
+│   └── plots.py       # Grafy pro technickou zprávu
+├── results/           # Výsledné tabulky a predikce (CSV)
+├── docs/              # Technická zpráva v LaTeXu
+├── data/              # Stažená a předzpracovaná data
+└── runs/              # Checkpointy, TensorBoard a historie běhů
 ```
 
 ## Instalace
@@ -113,8 +99,8 @@ python src/evaluate.py
 python src/plots.py
 ```
 
-## Reprodukovatelnost, semena a hardware
+## Reprodukovatelnost, seedy a hardware
 
-- **Náhodná semena:** Finální modely a experimenty jsou vyhodnoceny přes semena `123`, `420` a `666`; random search hyperparametrů probíhá se semenem `123` (nastaveno v `config.json`).
-- **Použitý hardware:** GPU AMD Radeon RX 9070 XT (PyTorch 2.9 s ROCm 7.2, smíšená přesnost `bfloat16`), 32 GB RAM, Windows.
+- **Seedy:** Finální modely a experimenty jsou vyhodnoceny přes seedy `123`, `420` a `666`; random search hyperparametrů probíhá se seedem `123` (nastaveno v `config.json`).
+- **Použitý hardware:** CPU AMD Ryzen 7 5800X, GPU AMD Radeon RX 9070 XT (PyTorch 2.9 s ROCm 7.2, smíšená přesnost `bfloat16`), 32 GB RAM, Windows.
 - **Data a licence:** Projekt využívá [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset) od Fronkon Games (revize `6c21457b9ebf0a6a7f5b91e11281d65d456ea30e`) pod licencí **CC BY 4.0**. Propagační obrázky her se stahují přímo ze serverů služby Steam a nejsou ukládány do Gitu.

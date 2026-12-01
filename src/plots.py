@@ -56,7 +56,7 @@ def plot_curves(seeds: list) -> None:
 def plot_errors(seeds: list) -> None:
     """Průměrná chyba (predikce minus skutečnost) a MAE na testovací množině podle skutečné hodnoty y.
 
-    Chyba i absolutní chyba se průměrují přes všechna tři semena a hry v daném intervalu.
+    Chyba i absolutní chyba se průměrují přes všechny tři seedy a hry v daném intervalu.
     """
     predictions = pd.read_csv(RESULTS_DIR / "predictions.csv")
     test = predictions.loc[predictions["split"] == "test"]
