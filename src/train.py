@@ -36,7 +36,7 @@ RUNS_DIR = Path("runs")
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 # Zobrazovaný název modelu a název jeho běhů ve složce RUNS_DIR
 MODEL_NAMES = {
-    "metadata": ("MLP (metadata)", "mlp_metadata"),
+    "mlp": ("MLP", "mlp_metadata"),
     "a": ("Model A", "model_a"),
     "b": ("Model B", "model_b"),
     "clip": ("Model B (CLIP)", "model_clip"),   # jen pro experiment s jiným encoderem
@@ -57,7 +57,7 @@ def image_loader(X: pd.DataFrame, y: pd.Series, split: str, batch_size: int, shu
 
 def make_loaders(model_name: str, data: dict, batch_size: int) -> tuple[DataLoader, DataLoader]:
     """Vytvoří trénovací a validační DataLoader pro daný model."""
-    if model_name == "metadata":
+    if model_name == "mlp":
         return (metadata_loader(data["X_train"], data["y_train"], batch_size, shuffle=True),
                 metadata_loader(data["X_val"], data["y_val"], batch_size, shuffle=False))
     return (image_loader(data["X_train"], data["y_train"], "train", batch_size, shuffle=True),
@@ -138,7 +138,7 @@ def train_model(model: nn.Module, criterion: nn.Module, optimizer: torch.optim.O
 
 def build_model(model_name: str, n_inputs: int, hidden_size: int) -> nn.Module:
     """Vytvoří model podle názvu z MODEL_NAMES."""
-    if model_name == "metadata":
+    if model_name == "mlp":
         return MLP(n_inputs, hidden_size)
     encoders = {"a": CNNEncoder, "b": PretrainedEncoder, "clip": CLIPEncoder}
     encoder = encoders[model_name]()
@@ -214,7 +214,7 @@ def run(model_name: str, config: dict, data: dict, progress: Progress, hp: dict 
     runs = []
     for i, seed in enumerate(config["seeds"], start=1):
         result = run_baselines(data["X_train"], data["y_train"], data["X_val"], data["y_val"], seed) \
-            if model_name == "metadata" else {}
+            if model_name == "mlp" else {}
         metrics = train_run(model_name, hp, config, data, seed, RUNS_DIR / f"{run_name}_seed{seed}",
                             progress, f"{name}, finální běh {i}/{len(config['seeds'])}")
         result[name] = {"MAE": metrics["MAE"], "RMSE": metrics["RMSE"]}
@@ -227,13 +227,13 @@ def run(model_name: str, config: dict, data: dict, progress: Progress, hp: dict 
     print(results)
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    results_file = "metadata_models.csv" if model_name == "metadata" else f"{run_name}.csv"
+    results_file = "metadata_models.csv" if model_name == "mlp" else f"{run_name}.csv"
     results.to_csv(RESULTS_DIR / results_file)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", choices=["metadata", "a", "b", "all"], default="metadata")
+    parser.add_argument("--model", choices=["mlp", "a", "b", "all"], default="mlp")
     args = parser.parse_args()
 
     config, data = load_data()

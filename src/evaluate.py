@@ -19,7 +19,7 @@ from train import (CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, buil
 # Množiny, na kterých se modely vyhodnocují
 SPLITS = ["val", "test"]
 # Finální běhy modelů: model -> předpona složky běhu (CLIP z experimentu s encoderem)
-FINAL_RUNS = {"metadata": "mlp_metadata", "a": "model_a", "b": "model_b", "clip": "exp_clip"}
+FINAL_RUNS = {"mlp": "mlp_metadata", "a": "model_a", "b": "model_b", "clip": "exp_clip"}
 # Velikost dávky pro vyhodnocení i měření rychlosti inference
 BATCH_SIZE = 128
 # Počet zahřívacích a měřených průchodů při měření rychlosti inference
@@ -29,7 +29,7 @@ TIMED_STEPS = 50
 
 def make_loader(model_name: str, X: pd.DataFrame, y: pd.Series, split: str):
     """DataLoader pro vyhodnocení modelu (bez míchání)."""
-    if model_name == "metadata":
+    if model_name == "mlp":
         return metadata_loader(X, y, BATCH_SIZE, shuffle=False)
     return image_loader(X, y, split, BATCH_SIZE, shuffle=False)
 

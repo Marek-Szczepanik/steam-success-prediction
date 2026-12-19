@@ -18,7 +18,7 @@ from utils.progress import Progress
 
 # Varianty experimentů: (experiment, model, varianta)
 EXPERIMENTS = [
-    ("modality", "metadata", "metadata_only"),
+    ("modality", "mlp", "metadata_only"),
     ("modality", "b", "images_only"),
     ("encoder", "clip", "clip"),
 ]

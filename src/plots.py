@@ -17,7 +17,7 @@ from train import CONFIG_FILE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR
 IMAGES_DIR = Path("docs/images")
 # Barva a styl čáry každého modelu (pevné pořadí barev, styl čáry odliší modely i bez barev)
 STYLES = {
-    "metadata": ("#2a78d6", "-", "o"),
+    "mlp": ("#2a78d6", "-", "o"),
     "a": ("#eb6834", "--", "s"),
     "b": ("#1baf7a", "-.", "^"),
     "clip": ("#eda100", ":", "D"),

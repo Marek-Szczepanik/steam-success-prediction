@@ -18,7 +18,7 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`,
 | Konstantní průměr | `1.783` | `1.869` | `2.208` | – |
 | Lineární regrese | `1.243` | `1.272` | `1.695` | – |
 | Gradient boosting | `1.189 ± 0.002` | `1.284 ± 0.001` | `1.630 ± 0.001` | – |
-| MLP (metadata) | `1.179 ± 0.001` | `1.230 ± 0.005` | `1.606 ± 0.003` | 10 113 |
+| MLP | `1.179 ± 0.001` | `1.230 ± 0.005` | `1.606 ± 0.003` | 10 113 |
 | Model A (vlastní CNN) | `1.155 ± 0.004` | `1.200 ± 0.012` | `1.575 ± 0.010` | 97 809 |
 | Model B (ConvNeXt-Tiny) | `1.144 ± 0.006` | `1.183 ± 0.007` | `1.587 ± 0.006` | 54 209 |
 | **Model B (CLIP ViT-B/32)** | **`1.065 ± 0.004`** | **`1.108 ± 0.003`** | **`1.481 ± 0.006`** | 37 825 |
@@ -39,6 +39,7 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`,
 │   ├── search.py      # Random search hyperparametrů
 │   ├── experiments.py # Cílené experimenty
 │   ├── evaluate.py    # Vyhodnocení na validační a testovací množině, rychlost inference
+│   ├── predict.py     # Odhad popularity jedné hry natrénovaným modelem
 │   └── plots.py       # Grafy pro technickou zprávu
 ├── results/           # Výsledné tabulky a predikce (CSV)
 ├── docs/              # Technická zpráva v LaTeXu
@@ -80,7 +81,7 @@ python -m src.preprocessing.prepare_images
 ### 2. Trénování a hledání hyperparametrů
 ```bash
 # Baseline modely (průměr, lineární regrese, gradient boosting) + MLP nad metadaty
-python src/train.py --model metadata
+python src/train.py --model mlp
 
 # Trénování modelu A a modelu B s finálními hyperparametry z config.json (3 seedy)
 python src/train.py --model all
@@ -97,6 +98,9 @@ python src/experiments.py
 
 # Vyhodnocení uložených checkpointů na validační i testovací množině a měření inference -> results/evaluation.csv
 python src/evaluate.py
+
+# Odhad popularity jedné hry, např. Counter-Strike 2 modelem B
+python src/predict.py --model b --app-id 730
 
 # Vygenerování grafů trénovacích křivek a rozkladu chyb -> docs/images/krivky.pdf, docs/images/chyby.pdf
 python src/plots.py
