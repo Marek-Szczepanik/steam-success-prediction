@@ -30,7 +30,8 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`,
 ├── eda.ipynb          # Průzkumná analýza dat a zdůvodnění kroků čištění
 ├── requirements.txt   # Python závislosti
 ├── src/
-│   ├── preprocessing/ # Stažení a čištění metadat, stažení a předzpracování obrázků, Dataset
+│   ├── datasets/      # Třídy Dataset pro DataLoader (metadata, metadata s obrázky)
+│   ├── preprocessing/ # Stažení a čištění metadat, stažení a předzpracování obrázků
 │   ├── models/        # Architektury: MLP, hybridní model, model A, model B, CLIP
 │   ├── utils/         # Výpis průběhu trénování
 │   ├── baselines.py   # Referenční modely a metriky MAE a RMSE

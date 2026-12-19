@@ -5,7 +5,11 @@ from torch.utils.data import Dataset
 
 
 class MetadataDataset(Dataset):
-    """Vrací vzorky (metadata, y) pro modely bez obrázků."""
+    """Hry jen s metadaty pro referenční MLP.
+
+    Jeden vzorek je jedna hra: vektor metadat a cílová proměnná y.
+    Všechna data jsou celou dobu v paměti.
+    """
 
     def __init__(self, X: pd.DataFrame, y: pd.Series):
         """

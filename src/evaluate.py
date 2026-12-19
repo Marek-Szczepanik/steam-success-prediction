@@ -13,7 +13,8 @@ import torch
 
 from baselines import evaluate, run_baselines
 from preprocessing.prepare_data import PROCESSED_DIR, fit_features, make_features
-from train import CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, build_model, image_loader, predict, to_loader
+from train import (CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, build_model, image_loader,
+                   metadata_loader, predict)
 
 # Množiny, na kterých se modely vyhodnocují
 SPLITS = ["val", "test"]
@@ -29,7 +30,7 @@ TIMED_STEPS = 50
 def make_loader(model_name: str, X: pd.DataFrame, y: pd.Series, split: str):
     """DataLoader pro vyhodnocení modelu (bez míchání)."""
     if model_name == "metadata":
-        return to_loader(X, y, BATCH_SIZE, shuffle=False)
+        return metadata_loader(X, y, BATCH_SIZE, shuffle=False)
     return image_loader(X, y, split, BATCH_SIZE, shuffle=False)
 
 

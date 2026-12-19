@@ -8,7 +8,12 @@ from preprocessing.prepare_images import ARRAY_DIR
 
 
 class GameDataset(Dataset):
-    """Vrací vzorky (metadata, obrázky, y)."""
+    """Hry s metadaty a obrázky pro hybridní modely A, B a variantu s CLIPem.
+
+    Jeden vzorek je jedna hra: vektor metadat, čtveřice obrázků (header a tři screenshoty)
+    a cílová proměnná y. Obrázky se čtou z předzpracovaného pole .npy až při přístupu
+    ke vzorku, protože se všechny do paměti nevejdou.
+    """
 
     def __init__(self, X: pd.DataFrame, y: pd.Series, split: str):
         """

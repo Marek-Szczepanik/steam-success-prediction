@@ -13,16 +13,17 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
 from baselines import evaluate, run_baselines
+from datasets.game_dataset import GameDataset
+from datasets.metadata_dataset import MetadataDataset
 from models.hybrid import HybridModel
 from models.mlp import MLP
 from models.model_a import CNNEncoder
 from models.model_b import PretrainedEncoder
 from models.model_clip import CLIPEncoder
-from preprocessing.game_dataset import GameDataset
 from preprocessing.prepare_data import PROCESSED_DIR, fit_features, make_features
 from utils.progress import Progress, format_time
 
@@ -43,13 +44,9 @@ MODEL_NAMES = {
 NUM_WORKERS = 6            # procesy pro paralelní načítání obrázků
 
 
-def to_loader(X: pd.DataFrame, y: pd.Series, batch_size: int, shuffle: bool) -> DataLoader:
-    """Převede vstupy a cílovou proměnnou na DataLoader."""
-    dataset = TensorDataset(
-        torch.tensor(X.to_numpy(), dtype=torch.float32),
-        torch.tensor(y.to_numpy(), dtype=torch.float32),
-    )
-    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle)
+def metadata_loader(X: pd.DataFrame, y: pd.Series, batch_size: int, shuffle: bool) -> DataLoader:
+    """DataLoader jen s metadaty: dávky (metadata, y)."""
+    return DataLoader(MetadataDataset(X, y), batch_size=batch_size, shuffle=shuffle)
 
 
 def image_loader(X: pd.DataFrame, y: pd.Series, split: str, batch_size: int, shuffle: bool) -> DataLoader:
@@ -61,8 +58,8 @@ def image_loader(X: pd.DataFrame, y: pd.Series, split: str, batch_size: int, shu
 def make_loaders(model_name: str, data: dict, batch_size: int) -> tuple[DataLoader, DataLoader]:
     """Vytvoří trénovací a validační DataLoader pro daný model."""
     if model_name == "metadata":
-        return (to_loader(data["X_train"], data["y_train"], batch_size, shuffle=True),
-                to_loader(data["X_val"], data["y_val"], batch_size, shuffle=False))
+        return (metadata_loader(data["X_train"], data["y_train"], batch_size, shuffle=True),
+                metadata_loader(data["X_val"], data["y_val"], batch_size, shuffle=False))
     return (image_loader(data["X_train"], data["y_train"], "train", batch_size, shuffle=True),
             image_loader(data["X_val"], data["y_val"], "val", batch_size, shuffle=False))
 
@@ -99,7 +96,7 @@ def train_model(model: nn.Module, criterion: nn.Module, optimizer: torch.optim.O
     for epoch in range(1, epochs + 1):          # epocha: jeden průchod trénovací množinou
         start = time.time()
         model.train()                           # trénovací režim
-        total_loss = 0.0
+        total_loss, n_games = 0.0, 0
         # x_batch: vstupy modelu, tj. metadata, u hybridních modelů metadata a obrázky
         for *x_batch, y_batch in train_loader:
             x_batch, y_batch = [x.to(DEVICE) for x in x_batch], y_batch.to(DEVICE)
@@ -110,7 +107,8 @@ def train_model(model: nn.Module, criterion: nn.Module, optimizer: torch.optim.O
             loss.backward()                     # 4. gradienty
             optimizer.step()                    # 5. úprava vah
             total_loss += loss.item() * y_batch.size(0)
-        epoch_loss = total_loss / len(train_loader.dataset)
+            n_games += y_batch.size(0)
+        epoch_loss = total_loss / n_games      # průměrná loss přes všechny hry epochy
 
         metrics = evaluate(y_val, predict(model, val_loader))
         epoch_time = time.time() - start        # čas epochy včetně validace
