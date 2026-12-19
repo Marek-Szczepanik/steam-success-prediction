@@ -12,8 +12,7 @@ import time
 
 import pandas as pd
 
-from preprocessing.prepare_data import PROCESSED_DIR, fit_features, make_features
-from train import CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, train_run
+from train import DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, load_data, train_run
 from utils.progress import Progress
 
 # Varianty experimentů: (experiment, model, varianta)
@@ -53,14 +52,7 @@ def save_summary(records: list) -> None:
 
 
 if __name__ == "__main__":
-    config = json.loads(CONFIG_FILE.read_text())
-    train = pd.read_pickle(PROCESSED_DIR / "train.pkl")
-    val = pd.read_pickle(PROCESSED_DIR / "val.pkl")
-
-    # kódování vstupů se učí jen z trénovací množiny
-    params = fit_features(train)
-    data = {"X_train": make_features(train, params), "y_train": train["y"],
-            "X_val": make_features(val, params), "y_val": val["y"]}
+    config, data = load_data()
 
     seeds = config["seeds"]
     hp = config["models"]["b"]          # všechny varianty s nejlepší konfigurací modelu B
