@@ -4,7 +4,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-from .prepare_images import ARRAY_DIR
+from preprocessing.prepare_images import ARRAY_DIR
 
 
 class GameDataset(Dataset):
