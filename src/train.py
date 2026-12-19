@@ -1,8 +1,8 @@
-"""Trénování a vyhodnocení modelů pro predikci úspěchu her na Steamu.
+"""Trénování modelů pro predikci úspěchu her na Steamu.
 
-Hyperparametry se načítají ze souboru config.json.
-S přepínačem --search se nejdřív spustí random search hyperparametrů s jedním seedem
-a nejlepší konfigurace se potom natrénuje se všemi seedy.
+Obsahuje DataLoadery, trénovací smyčku, predikci a trénování finálních modelů se všemi seedy.
+Hyperparametry se načítají ze souboru config.json, random search je v search.py
+a referenční modely v baselines.py.
 """
 import argparse
 import json
@@ -12,12 +12,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.ensemble import HistGradientBoostingRegressor
-from sklearn.linear_model import LinearRegression
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 from torch.utils.tensorboard import SummaryWriter
 
+from baselines import evaluate, run_baselines
 from models.hybrid import HybridModel
 from models.mlp import MLP
 from models.model_a import CNNEncoder
@@ -42,29 +41,6 @@ MODEL_NAMES = {
     "clip": ("Model B (CLIP)", "model_clip"),   # jen pro experiment s jiným encoderem
 }
 NUM_WORKERS = 6            # procesy pro paralelní načítání obrázků
-
-
-def evaluate(y_true, y_pred) -> dict:
-    """Spočítá MAE a RMSE na log škále."""
-    error = np.asarray(y_pred) - np.asarray(y_true)
-    return {"MAE": np.abs(error).mean(), "RMSE": np.sqrt((error ** 2).mean())}
-
-
-def run_baselines(X_train: pd.DataFrame, y_train: pd.Series, X_val: pd.DataFrame,
-                  y_val: pd.Series, seed: int) -> dict:
-    """Natrénuje baseline na trénovací množině a vyhodnotí je na validační.
-
-    Průměr a lineární regrese jsou deterministické, vliv seedu má jen gradient boosting.
-
-    Returns:
-        Slovník {název modelu: metriky z evaluate()}.
-    """
-    predictions = {
-        "Průměr": np.full(len(y_val), y_train.mean()),
-        "Lineární regrese": LinearRegression().fit(X_train, y_train).predict(X_val),
-        "Gradient boosting": HistGradientBoostingRegressor(random_state=seed).fit(X_train, y_train).predict(X_val),
-    }
-    return {name: evaluate(y_val, pred) for name, pred in predictions.items()}
 
 
 def to_loader(X: pd.DataFrame, y: pd.Series, batch_size: int, shuffle: bool) -> DataLoader:
@@ -93,15 +69,14 @@ def make_loaders(model_name: str, data: dict, batch_size: int) -> tuple[DataLoad
 
 def predict(model: nn.Module, loader: DataLoader) -> np.ndarray:
     """Vrátí predikce modelu pro všechny hry v loaderu."""
-    model.eval()                    # režim inference
+    model.eval()                    # režim vyhodnocení
     # autograd nic nezaznamenává, výpočet v bfloat16 (mixed precision)
     with torch.no_grad(), torch.autocast(DEVICE, dtype=torch.bfloat16):
-        pred = torch.cat([model(*[x.to(DEVICE) for x in xb]).float().cpu() for *xb, _ in loader])
-    model.train()                   # zpět do trénovacího režimu
+        pred = torch.cat([model(*[x.to(DEVICE) for x in x_batch]).float().cpu() for *x_batch, _ in loader])
     return pred.numpy()
 
 
-def train_model(model: nn.Module, loss_fn: nn.Module, optimizer: torch.optim.Optimizer,
+def train_model(model: nn.Module, criterion: nn.Module, optimizer: torch.optim.Optimizer,
                 train_loader: DataLoader, val_loader: DataLoader, y_val: pd.Series,
                 epochs: int, patience: int, run_dir: Path) -> dict:
     """Natrénuje model a vrátí metriky nejlepší epochy na validační množině.
@@ -123,31 +98,33 @@ def train_model(model: nn.Module, loss_fn: nn.Module, optimizer: torch.optim.Opt
 
     for epoch in range(1, epochs + 1):          # epocha: jeden průchod trénovací množinou
         start = time.time()
-        total_loss, n_games = 0.0, 0
-        for *xb, yb in train_loader:            # dávka: jeden krok; xb = vstupy modelu
-            xb, yb = [x.to(DEVICE) for x in xb], yb.to(DEVICE)
+        model.train()                           # trénovací režim
+        total_loss = 0.0
+        # x_batch: vstupy modelu, tj. metadata, u hybridních modelů metadata a obrázky
+        for *x_batch, y_batch in train_loader:
+            x_batch, y_batch = [x.to(DEVICE) for x in x_batch], y_batch.to(DEVICE)
+            optimizer.zero_grad()               # 1. vynulování starých gradientů
             with torch.autocast(DEVICE, dtype=torch.bfloat16):   # mixed precision: výpočet v 16 bitech
-                pred = model(*xb)
-            loss = loss_fn(pred.float(), yb)    # 1 dopředný průchod a loss (loss ve float32)
-            optimizer.zero_grad()               # 2 vynulování starých gradientů
-            loss.backward()                     # 3 gradienty lossu
-            optimizer.step()                    # 4 aktualizace parametrů
-            total_loss += loss.item() * len(yb)
-            n_games += len(yb)
+                pred = model(*x_batch)          # 2. dopředný průchod
+            loss = criterion(pred.float(), y_batch)   # 3. loss (ve float32)
+            loss.backward()                     # 4. gradienty
+            optimizer.step()                    # 5. úprava vah
+            total_loss += loss.item() * y_batch.size(0)
+        epoch_loss = total_loss / len(train_loader.dataset)
 
         metrics = evaluate(y_val, predict(model, val_loader))
         epoch_time = time.time() - start        # čas epochy včetně validace
-        history.append({"epoch": epoch, "train_loss": total_loss / n_games,
+        history.append({"epoch": epoch, "train_loss": epoch_loss,
                         "val_MAE": metrics["MAE"], "val_RMSE": metrics["RMSE"],
                         "time_s": round(epoch_time, 1)})
         # průběžné uložení, aby průběh zůstal zachovaný i při přerušení
         pd.DataFrame(history).to_csv(run_dir / "history.csv", index=False)
-        writer.add_scalar("train/loss", total_loss / n_games, epoch)
+        writer.add_scalar("train/loss", epoch_loss, epoch)
         writer.add_scalar("val/MAE", metrics["MAE"], epoch)
         writer.add_scalar("val/RMSE", metrics["RMSE"], epoch)
         writer.flush()
         improved = metrics["MAE"] < best["MAE"]
-        print(f"  epocha {epoch}/{epochs}: train loss {total_loss / n_games:.3f}, "
+        print(f"  epocha {epoch}/{epochs}: train loss {epoch_loss:.3f}, "
               f"val MAE {metrics['MAE']:.3f}, val RMSE {metrics['RMSE']:.3f}, "
               f"{format_time(epoch_time)}{'  (nejlepší)' if improved else ''}")
         if improved:
@@ -212,48 +189,20 @@ def train_run(model_name: str, hp: dict, config: dict, data: dict, seed: int, ru
     return result
 
 
-def sample_hyperparams(space: dict, rng: np.random.Generator) -> dict:
-    """Náhodně vybere hyperparametry z prostoru pro random search.
-
-    Learning rate a weight decay se vybírají rovnoměrně na logaritmické škále,
-    batch size a šířka skryté vrstvy ze seznamu možností.
-    """
-    return {
-        "learning_rate": float(np.exp(rng.uniform(*np.log(space["learning_rate"])))),
-        "weight_decay": float(np.exp(rng.uniform(*np.log(space["weight_decay"])))),
-        "batch_size": int(rng.choice(space["batch_size"])),
-        "hidden_size": int(rng.choice(space["hidden_size"])),
-    }
-
-
-def search(model_name: str, config: dict, data: dict, progress: Progress) -> dict:
-    """Random search hyperparametrů: n_trials náhodných konfigurací, každá s jedním seedem.
-
-    Výsledky všech konfigurací seřazené podle validační MAE uloží do results/search_<model>.csv.
+def load_data() -> tuple[dict, dict]:
+    """Načte config.json a trénovací a validační množinu se zakódovanými vstupy.
 
     Returns:
-        Hyperparametry konfigurace s nejnižší validační MAE.
+        Konfiguraci a slovník s X_train, y_train, X_val a y_val.
     """
-    name, run_name = MODEL_NAMES[model_name]
-    space = config["search"]
-    rng = np.random.default_rng(space["seed"])
-    results_file = RESULTS_DIR / f"search_{run_name}.csv"
-    RESULTS_DIR.mkdir(exist_ok=True)
-    trials = []
-    for trial in range(1, space["n_trials"] + 1):
-        hp = sample_hyperparams(space, rng)
-        result = train_run(model_name, hp, config, data, space["seed"],
-                           RUNS_DIR / f"search_{run_name}_{trial:02d}", progress,
-                           f"{name}, search {trial}/{space['n_trials']}")
-        trials.append({"trial": trial, **hp, **result})
-        # průběžné uložení po každé konfiguraci; zaokrouhlují se jen metriky, ne hyperparametry
-        pd.DataFrame(trials).sort_values("MAE").round({"MAE": 4, "RMSE": 4}).to_csv(results_file, index=False)
-
-    print(f"\nVýsledky searche ({name}), seřazené podle val MAE:")
-    print(pd.read_csv(results_file).to_string(index=False))
-    best = min(trials, key=lambda t: t["MAE"])
-    print(f"Nejlepší: konfigurace {best['trial']}, val MAE {best['MAE']:.3f}")
-    return {key: best[key] for key in ["learning_rate", "weight_decay", "batch_size", "hidden_size"]}
+    config = json.loads(CONFIG_FILE.read_text())
+    train = pd.read_pickle(PROCESSED_DIR / "train.pkl")
+    val = pd.read_pickle(PROCESSED_DIR / "val.pkl")
+    # kódování vstupů se učí jen z trénovací množiny
+    params = fit_features(train)
+    data = {"X_train": make_features(train, params), "y_train": train["y"],
+            "X_val": make_features(val, params), "y_val": val["y"]}
+    return config, data
 
 
 def run(model_name: str, config: dict, data: dict, progress: Progress, hp: dict | None = None) -> None:
@@ -287,32 +236,17 @@ def run(model_name: str, config: dict, data: dict, progress: Progress, hp: dict 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=["metadata", "a", "b", "all"], default="metadata")
-    parser.add_argument("--search", action="store_true",
-                        help="random search a potom finální trénink nejlepší konfigurace")
     args = parser.parse_args()
 
-    config = json.loads(CONFIG_FILE.read_text())
-    train = pd.read_pickle(PROCESSED_DIR / "train.pkl")
-    val = pd.read_pickle(PROCESSED_DIR / "val.pkl")
-
-    # kódování vstupů se učí jen z trénovací množiny
-    params = fit_features(train)
-    data = {"X_train": make_features(train, params), "y_train": train["y"],
-            "X_val": make_features(val, params), "y_val": val["y"]}
+    config, data = load_data()
     print("Zařízení:", DEVICE, "| počet vstupů:", data["X_train"].shape[1], "| model:", args.model)
 
     # "all" spustí model A a potom model B
     model_names = ["a", "b"] if args.model == "all" else [args.model]
-    n_search = config["search"]["n_trials"] if args.search else 0
-    n_seeds = len(config["seeds"])
-    progress = Progress(len(model_names) * (n_search + n_seeds))
+    progress = Progress(len(model_names) * len(config["seeds"]))
     print(f"Plán: modely {', '.join(MODEL_NAMES[m][0] for m in model_names)} | "
-          f"search {n_search} konfigurací + finál {n_seeds} seedy na model | celkem {progress.total} běhů")
+          f"{len(config['seeds'])} seedy na model | celkem {progress.total} běhů")
 
     for model_name in model_names:
-        if args.search:
-            # nejlepší konfigurace ze searche se rovnou natrénuje se všemi seedy
-            run(model_name, config, data, progress, search(model_name, config, data, progress))
-        else:
-            run(model_name, config, data, progress)
+        run(model_name, config, data, progress)
     print(f"\n[{time.strftime('%H:%M')}] hotovo, všech {progress.total} běhů dokončeno")

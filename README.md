@@ -33,7 +33,9 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`,
 │   ├── preprocessing/ # Stažení a čištění metadat, stažení a předzpracování obrázků, Dataset
 │   ├── models/        # Architektury: MLP, hybridní model, model A, model B, CLIP
 │   ├── utils/         # Výpis průběhu trénování
-│   ├── train.py       # Trénování modelů a random search
+│   ├── baselines.py   # Referenční modely a metriky MAE a RMSE
+│   ├── train.py       # DataLoadery, trénovací smyčka a trénování finálních modelů
+│   ├── search.py      # Random search hyperparametrů
 │   ├── experiments.py # Cílené experimenty
 │   ├── evaluate.py    # Vyhodnocení na validační a testovací množině, rychlost inference
 │   └── plots.py       # Grafy pro technickou zprávu
@@ -83,7 +85,7 @@ python src/train.py --model metadata
 python src/train.py --model all
 
 # Volitelně: spuštění random searche (8 konfigurací, seed 123) a následný trénink vítězné konfigurace
-python src/train.py --model all --search
+python src/search.py --model all
 ```
 Průběh učení lze sledovat v TensorBoardu příkazem `tensorboard --logdir runs`.
 

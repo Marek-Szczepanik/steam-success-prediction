@@ -11,9 +11,9 @@ import time
 import pandas as pd
 import torch
 
+from baselines import evaluate, run_baselines
 from preprocessing.prepare_data import PROCESSED_DIR, fit_features, make_features
-from train import (CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, build_model, evaluate,
-                   image_loader, predict, run_baselines, to_loader)
+from train import CONFIG_FILE, DEVICE, MODEL_NAMES, RESULTS_DIR, RUNS_DIR, build_model, image_loader, predict, to_loader
 
 # Množiny, na kterých se modely vyhodnocují
 SPLITS = ["val", "test"]
@@ -46,18 +46,18 @@ def inference_speed(model: torch.nn.Module, loader) -> float:
     WARMUP_STEPS zahřívacích průchodů, potom TIMED_STEPS měřených průchodů.
     Výpočet probíhá stejně jako při vyhodnocení (režim inference, bfloat16).
     """
-    *xb, _ = next(iter(loader))
-    xb = [x.to(DEVICE) for x in xb]
+    *x_batch, _ = next(iter(loader))
+    x_batch = [x.to(DEVICE) for x in x_batch]
     model.eval()
     with torch.no_grad(), torch.autocast(DEVICE, dtype=torch.bfloat16):
         for _ in range(WARMUP_STEPS):
-            model(*xb)
+            model(*x_batch)
         synchronize()
         start = time.perf_counter()
         for _ in range(TIMED_STEPS):
-            model(*xb)
+            model(*x_batch)
         synchronize()
-    return TIMED_STEPS * len(xb[0]) / (time.perf_counter() - start)
+    return TIMED_STEPS * len(x_batch[0]) / (time.perf_counter() - start)
 
 
 def baseline_records(data: dict, seeds: list) -> list:
