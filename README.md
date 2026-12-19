@@ -40,6 +40,7 @@ Průměr $\pm$ výběrová směrodatná odchylka přes tři seedy (`123`, `420`,
 │   ├── experiments.py # Cílené experimenty
 │   ├── evaluate.py    # Vyhodnocení na validační a testovací množině, rychlost inference
 │   ├── predict.py     # Odhad popularity jedné hry natrénovaným modelem
+│   ├── sanity_check.py # Kontrolní pokusy: tvary, loss před trénováním, přeučení na jedné dávce
 │   └── plots.py       # Grafy pro technickou zprávu
 ├── results/           # Výsledné tabulky a predikce (CSV)
 ├── docs/              # Technická zpráva v LaTeXu
@@ -90,6 +91,9 @@ python src/train.py --model all
 python src/search.py --model all
 ```
 Průběh učení lze sledovat v TensorBoardu příkazem `tensorboard --logdir runs`.
+
+Před trénováním lze ověřit, že smyčka funguje: `python src/sanity_check.py --model a`
+(tvary tenzorů, loss nenatrénovaného modelu a přeučení na jedné dávce).
 
 ### 3. Cílené experimenty, evaluace a grafy
 ```bash
